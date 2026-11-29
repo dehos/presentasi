@@ -1459,6 +1459,21 @@ function cutoutPhoto(file) {
   });
 }
 
+function flipPhoto(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(img, 0, 0);
+        resolve(c.toDataURL('image/png'));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('img'));
+    img.src = src;
+  });
+}
+
 function PhotoModal({ deck, api, notify, onClose }) {
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape' && !document.querySelector('[role="listbox"]')) { e.stopPropagation(); onClose(); } };
@@ -1473,6 +1488,12 @@ function PhotoModal({ deck, api, notify, onClose }) {
   const custom = deck.photos && deck.photos[sel];
   const shown = cur ? photoOf(cur, on) : null;
   const options = deck.sales.map((s) => ({ key: s.id, label: (photoOf(s, on) ? '✓ ' : '') + s.name }));
+  const onFlip = async () => {
+    if (!cur || !shown) return;
+    setBusy(true);
+    try { api.setPhoto(cur.id, await flipPhoto(shown)); notify('Foto ' + cur.name + ' dibalik'); } catch (er) { notify('Foto tidak bisa dibalik', 'err'); }
+    setBusy(false);
+  };
   const onFile = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f || !cur) return;
@@ -1501,9 +1522,10 @@ function PhotoModal({ deck, api, notify, onClose }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => fileRef.current && fileRef.current.click()}>{busy ? 'Memproses…' : shown ? 'Ganti foto' : 'Upload foto'}</button>
+            {shown && <button type="button" className="btn" disabled={busy} onClick={onFlip} aria-label="Balik foto (mirror)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-3px' }}><path d="M12 3v18" /><path d="M8 7 3 17h5z" /><path d="M16 7l5 10h-5z" /></svg>Balik (mirror)</button>}
             {custom && <button type="button" className="btn btn-danger" onClick={() => { api.setPhoto(sel, null); notify('Foto dihapus'); }}>Hapus foto</button>}
           </div>
-          <p className="mb-0 mt-3 text-xs text-[var(--muted)]">Latar dihapus otomatis dan foto dipangkas. Hasil terbaik dari foto berlatar polos atau PNG yang sudah transparan.</p>
+          <p className="mb-0 mt-3 text-xs text-[var(--muted)]">Latar dihapus otomatis dan foto dipangkas. Gunakan Balik (mirror) untuk membalik arah foto. Hasil terbaik dari foto berlatar polos atau PNG yang sudah transparan.</p>
         </div>
       </div>
     </div>
