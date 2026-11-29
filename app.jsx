@@ -490,7 +490,7 @@ function SalesSlide({ sales, deck, n, total, pick, page = 0, pages = 1, combined
         </Hit>
       </div>
 
-      <div style={{ padding: '22px 48px 0' }}>
+      <div style={{ padding: '22px 48px 0', position: 'relative', zIndex: 4 }}>
         <div style={combined ? { display: 'flex', gap: 16, alignItems: 'stretch' } : undefined}>
         <div style={combined ? { flex: '1 1 0', minWidth: 0 } : undefined}>
         {dense ? <DenseGrid sales={sales} keys={keys} T={T} sem={sem} pick={pick} short={short} labW={crossYear ? 52 : 32} /> : (
@@ -697,7 +697,7 @@ function SummarySlide({ sales, deck, n, total, pick }) {
         </Hit>
       </div>
 
-      <div style={{ padding: '22px 48px 0', display: 'flex', gap: 16, alignItems: 'stretch' }}>
+      <div style={{ padding: '22px 48px 0', position: 'relative', zIndex: 4, display: 'flex', gap: 16, alignItems: 'stretch' }}>
         <div data-m="card-0" style={{ ...card, flex: '0 0 560px', height: 480 }}>
           <div style={{ fontFamily: T.headFont || headFont, fontWeight: T.nw || 600, fontSize: 24, marginBottom: 12 }}>Target dan pencapaian per bulan</div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: chartH }}>
