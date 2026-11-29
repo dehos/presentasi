@@ -480,7 +480,7 @@ function SalesSlide({ sales, deck, n, total, pick, page = 0, pages = 1, combined
       <div style={{ height: 100, position: 'relative', zIndex: photo ? 3 : 0, color: T.headerFg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', gap: 32 }}>
         <div data-m="hdr" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 100, boxSizing: 'border-box', background: T.header, borderBottom: T.hdrLine, zIndex: -1 }} />
         {photo
-          ? <span style={{ flex: 'none', position: 'relative', width: 112, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -23, height: 140, width: 'auto', maxWidth: 150, pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></span>
+          ? <span style={{ flex: 'none', position: 'relative', width: 124, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -16, height: 154, width: 'auto', maxWidth: 165, pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></span>
           : <LogoMark h={54} style={{ flex: 'none' }} />}
         <Hit m="title" mt="l" pick={pick} target={{ id: 's-name' }} label="Ubah nama sales" style={{ flex: 1, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: 54, letterSpacing: '-0.02em' }}>
           {sales.name || 'Nama sales'}
@@ -687,7 +687,7 @@ function SummarySlide({ sales, deck, n, total, pick }) {
       <div style={{ height: 100, position: 'relative', zIndex: photo ? 3 : 0, color: T.headerFg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', gap: 32 }}>
         <div data-m="hdr" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 100, boxSizing: 'border-box', background: T.header, borderBottom: T.hdrLine, zIndex: -1 }} />
         {photo
-          ? <span style={{ flex: 'none', position: 'relative', width: 112, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -23, height: 140, width: 'auto', maxWidth: 150, pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></span>
+          ? <span style={{ flex: 'none', position: 'relative', width: 124, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -16, height: 154, width: 'auto', maxWidth: 165, pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></span>
           : <LogoMark h={54} style={{ flex: 'none' }} />}
         <Hit m="title" mt="l" pick={pick} target={{ id: 's-name' }} label="Ubah nama sales" style={{ flex: 1, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: 54, letterSpacing: '-0.02em' }}>
           {sales.name || 'Nama sales'}
