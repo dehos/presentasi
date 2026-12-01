@@ -481,7 +481,7 @@ function SalesSlide({ sales, deck, n, total, pick, page = 0, pages = 1, combined
       <div style={{ height: 100, position: 'relative', zIndex: photo ? 3 : 0, color: T.headerFg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', gap: 32 }}>
         <div data-m="hdr" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 100, boxSizing: 'border-box', background: T.header, borderBottom: T.hdrLine, zIndex: -1 }} />
         {photo
-          ? <span style={{ flex: 'none', position: 'relative', width: 124, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -16, height: 154, width: 'auto', maxWidth: 165, pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></span>
+          ? <Hit pick={pick} target={{ id: 'photo', sid: sales.id }} label={`Ganti foto ${sales.name}`} style={{ flex: 'none', position: 'relative', width: 124, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -16, height: 154, width: 'auto', maxWidth: 165, pointerEvents: pick ? 'auto' : 'none', cursor: pick ? 'pointer' : 'default', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></Hit>
           : <LogoMark h={54} style={{ flex: 'none' }} />}
         <Hit m="title" mt="l" pick={pick} target={{ id: 's-name' }} label="Ubah nama sales" style={{ flex: 1, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: 54, letterSpacing: '-0.02em' }}>
           {sales.name || 'Nama sales'}
@@ -688,7 +688,7 @@ function SummarySlide({ sales, deck, n, total, pick }) {
       <div style={{ height: 100, position: 'relative', zIndex: photo ? 3 : 0, color: T.headerFg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', gap: 32 }}>
         <div data-m="hdr" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 100, boxSizing: 'border-box', background: T.header, borderBottom: T.hdrLine, zIndex: -1 }} />
         {photo
-          ? <span style={{ flex: 'none', position: 'relative', width: 124, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -16, height: 154, width: 'auto', maxWidth: 165, pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></span>
+          ? <Hit pick={pick} target={{ id: 'photo', sid: sales.id }} label={`Ganti foto ${sales.name}`} style={{ flex: 'none', position: 'relative', width: 124, height: 54 }}><img src={photo} alt={sales.name} style={{ position: 'absolute', left: 0, top: -16, height: 154, width: 'auto', maxWidth: 165, pointerEvents: pick ? 'auto' : 'none', cursor: pick ? 'pointer' : 'default', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} /></Hit>
           : <LogoMark h={54} style={{ flex: 'none' }} />}
         <Hit m="title" mt="l" pick={pick} target={{ id: 's-name' }} label="Ubah nama sales" style={{ flex: 1, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: 54, letterSpacing: '-0.02em' }}>
           {sales.name || 'Nama sales'}
@@ -1475,13 +1475,13 @@ function flipPhoto(src) {
   });
 }
 
-function PhotoModal({ deck, api, notify, onClose }) {
+function PhotoModal({ deck, api, notify, onClose, initial }) {
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape' && !document.querySelector('[role="listbox"]')) { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', k, true);
     return () => window.removeEventListener('keydown', k, true);
   }, [onClose]);
-  const [sel, setSel] = useState(deck.sales[0] ? deck.sales[0].id : '');
+  const [sel, setSel] = useState(initial && deck.sales.some((x) => x.id === initial) ? initial : (deck.sales[0] ? deck.sales[0].id : ''));
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
   const on = { ...deck, photoOn: true };
@@ -1504,29 +1504,28 @@ function PhotoModal({ deck, api, notify, onClose }) {
     try { api.setPhoto(cur.id, await cutoutPhoto(f)); notify('Foto ' + cur.name + ' disimpan'); } catch (er) { notify('Foto tidak bisa diproses', 'err'); }
     setBusy(false);
   };
+  const bt = 'btn flex w-full items-center justify-start gap-2';
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Foto sales" className="flex max-h-[92vh] w-full max-w-md flex-col rounded-2xl bg-white shadow-xl ring-1 ring-black/5">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3">
-          <div><h2 className="head m-0 text-base font-semibold">Foto sales</h2><p className="m-0 text-xs text-[var(--muted)]">Tampil di kiri atas slide sales, menggantikan logo perusahaan</p></div>
-          <button type="button" className="btn" onClick={onClose} autoFocus>Selesai</button>
+      <div role="dialog" aria-modal="true" aria-label="Foto sales" className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl ring-1 ring-black/5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="head m-0 text-base font-semibold">Foto sales</h2>
+          <button type="button" className="btn !px-2" onClick={onClose} aria-label="Tutup" autoFocus><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-        <div className="overflow-y-auto p-5">
-          <div className="mb-4 rounded-xl border border-[var(--line)] px-3 py-1">
-            <Switch on={deck.photoOn !== false} onChange={(v) => api.setLogoOpt({ photoOn: v })} label="Tampilkan foto" hint="Matikan untuk menyembunyikan semua foto sales" />
+        <Select id="ph-sales" value={sel} onChange={setSel} options={options} />
+        <div className="mt-3 flex gap-3">
+          <div className="flex h-32 w-28 shrink-0 items-center justify-center rounded-xl bg-slate-700 p-2">
+            {shown ? <img src={shown} alt={cur ? cur.name : ''} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} /> : <span className="px-1 text-center text-xs text-slate-300">Belum ada foto</span>}
           </div>
-          <label className="lbl" htmlFor="ph-sales">Nama sales</label>
-          <Select id="ph-sales" value={sel} onChange={setSel} options={options} />
-          <div className="mt-3 flex h-44 items-center justify-center rounded-xl border border-dashed border-[var(--line)] bg-slate-700 p-3">
-            {shown ? <img src={shown} alt={cur.name} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} /> : <span className="text-sm text-slate-300">Belum ada foto untuk {cur && cur.name}</span>}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => fileRef.current && fileRef.current.click()}>{busy ? 'Memproses…' : shown ? 'Ganti foto' : 'Upload foto'}</button>
-            {shown && <button type="button" className="btn" disabled={busy} onClick={onFlip} aria-label="Balik foto (mirror)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-3px' }}><path d="M12 3v18" /><path d="M8 7 3 17h5z" /><path d="M16 7l5 10h-5z" /></svg>Balik (mirror)</button>}
-            {custom && <button type="button" className="btn btn-danger" onClick={() => { api.setPhoto(sel, null); notify('Foto dihapus'); }}>Hapus foto</button>}
+            <button type="button" className={bt + ' btn-primary'} disabled={busy} onClick={() => fileRef.current && fileRef.current.click()}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>{busy ? 'Memproses…' : shown ? 'Ganti foto' : 'Upload foto'}</button>
+            <button type="button" className={bt} disabled={busy || !shown} onClick={onFlip}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v18" /><path d="M8 7 3 17h5z" /><path d="M16 7l5 10h-5z" /></svg>Balik (mirror)</button>
+            <button type="button" className={bt + ' btn-danger'} disabled={!shown} onClick={() => { api.setPhoto(sel, null); notify('Foto dihapus'); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Hapus foto</button>
           </div>
-          <p className="mb-0 mt-3 text-xs text-[var(--muted)]">Latar dihapus otomatis dan foto dipangkas. Gunakan Balik (mirror) untuk membalik arah foto. Hasil terbaik dari foto berlatar polos atau PNG yang sudah transparan.</p>
+        </div>
+        <div className="mt-3 border-t border-[var(--line)] pt-1">
+          <Switch on={deck.photoOn !== false} onChange={(v) => api.setLogoOpt({ photoOn: v })} label="Tampilkan foto di slide" />
         </div>
       </div>
     </div>
@@ -1963,7 +1962,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
 
   const ask = (o) => setDlg(o);
   const canEdit = (it) => isAdmin || (it.kind === 'sales' && sameName(it.sales.name, session.name));
-  const pick = (t) => { if (!isAdmin && (t.id === 's-name' || t.id === 'g-sub')) return; if (t.month) setMk(t.month); setFocusReq({ id: t.id, n: Date.now() }); };
+  const pick = (t) => { if (t.id === 'photo') { if (isAdmin) setShowPhoto(t.sid || true); return; } if (!isAdmin && (t.id === 's-name' || t.id === 'g-sub')) return; if (t.month) setMk(t.month); setFocusReq({ id: t.id, n: Date.now() }); };
   useEffect(() => {
     if (!focusReq) return;
     let el = document.getElementById(focusReq.id);
@@ -2105,7 +2104,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
           </div>
         </div>
       )}
-      {showPhoto && <PhotoModal deck={deck} api={api} notify={notify} onClose={() => setShowPhoto(false)} />}
+      {showPhoto && <PhotoModal deck={deck} api={api} notify={notify} initial={showPhoto === true ? null : showPhoto} onClose={() => setShowPhoto(false)} />}
       {showLogo && <LogoModal deck={deck} api={api} notify={notify} onClose={() => setShowLogo(false)} />}
       {showRange && <RangeModal deck={deck} api={api} onClose={() => setShowRange(false)} />}
       {showOrder && <OrderModal deck={deck} onReorder={reorderSales} onClose={() => setShowOrder(false)} />}
