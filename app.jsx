@@ -1167,7 +1167,7 @@ function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSav
                 </button>
               )}
               <button type="button" disabled={ro} onClick={() => api.addBrand(s.id)} className="mx-auto h-10 w-2/5 rounded-xl border border-gray-100 bg-white text-sm font-bold text-black shadow-md transition hover:shadow-lg active:scale-[0.98] disabled:opacity-50">+ Brand</button>
-              {!ro && <button type="button" className="btn btn-primary" onClick={onSave}>Simpan</button>}
+              {!ro && <button type="button" className="btn btn-primary sticky z-20 !h-11 shadow-lg" style={{ bottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={onSave}>Simpan</button>}
             </section>
 
             <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-3" aria-labelledby="sec-cat">
