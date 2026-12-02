@@ -17,9 +17,10 @@ Editor slide laporan penjualan. Satu slide untuk satu sales, dengan nama bulan, 
 - Mode presentasi layar penuh (panah atau spasi untuk pindah slide, Esc untuk keluar)
 - Transisi Morph seperti PowerPoint di mode presentasi: judul, header, kartu brand, dan catatan berpindah posisi, ukuran, dan warna dari slide ke slide (elemen ber-nama sama ditandai `data-m` di `app.jsx`); menghormati pengaturan "kurangi gerakan" di perangkat
 - Angka diketik biasa, tampil sebagai Rp dengan titik ribuan
-- Pemilih tema slide (Langit bawaan, Lautan, Malam, Pasir, dan lainnya)
+- Pemilih tema slide (dua tema: Glass bawaan dan Skeuomorph; nama tema lama otomatis menjadi Glass)
 - Slide otomatis beralih ke tampilan padat bila brand banyak (5 ke atas); sampai sekitar 24 brand tetap terbaca. Di tampilan paling padat, tiap bulan hanya menampilkan persen capaian dan naik/turun
 - Data dan tema tersimpan otomatis di database Supabase (tabel `lp_deck`); admin memakai cadangan di browser (localStorage)
+- Slide **Catatan dari Sales** (sebelum penutup): semua sales dan admin bisa menulis catatan anonim (maks. 300 karakter, 6 per halaman). Disimpan di tabel `lp_notes` tanpa nama penulis; sales hanya bisa menghapus catatan yang ditulis dari perangkatnya, admin bisa menghapus semuanya.
 
 - Di tabel angka tiap brand, bulan terbaru berada di baris paling atas (bar grafik tetap urut dari bulan awal ke akhir)
 - Admin: tombol Menu → **Rentang bulan** mengubah rentang yang langsung dipakai semua slide sales, ringkasan, dan export

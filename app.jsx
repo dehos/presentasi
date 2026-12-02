@@ -5,18 +5,12 @@ const GHOST = [0.35, 0.5, 0.42, 0.6, 0.45, 0.55, 0.4, 0.52, 0.48];
 
 /* 4 model slide: bukan hanya beda warna, bentuk header, kartu, bar, hiasan latar, dan penanda sampul juga berbeda */
 const SLIDE_THEMES = {
-  langit: { name: 'Langit', paper: '#e8f1f8', ink: '#13243a', muted: '#5d7288', grid: '#cfdeeb', axis: '#a9bfd3', header: '#dbe7f1', headerFg: '#13243a', headerSub: '#5d7288', cover: '#e8f1f8', coverFg: '#13243a', coverSub: '#2f6fed', coverMuted: '#5d7288', accent: '#2f6fed', bars: ['#a9c4f7', '#2f6fed', '#a9c4f7'], target: '#e08a1e', targetText: '#b3690d', card: '#ffffff', deco: 'orbs', hdrLine: 'none', cardR: 16, cardBorder: null, cardTop: null, barR: '5px 5px 0 0', coverBar: [96, 8, 0] },
-  morph: { name: 'Morph', font: "'Montserrat', 'Inter', system-ui, sans-serif", headFont: "'Montserrat', 'Inter', system-ui, sans-serif", paper: '#8b6cf0', bgImage: 'linear-gradient(135deg, #6ec6ee 0%, #9b8cf3 36%, #b45cf0 66%, #4a5fd0 100%)', ink: '#ffffff', muted: 'rgba(255,255,255,0.8)', grid: 'rgba(255,255,255,0.3)', axis: 'rgba(255,255,255,0.5)', header: 'transparent', headerFg: '#ffffff', headerSub: 'rgba(255,255,255,0.88)', cover: '#8b6cf0', coverFg: '#ffffff', coverSub: '#ffffff', coverMuted: 'rgba(255,255,255,0.82)', accent: '#ffffff', bars: ['#e9c9ff', '#ffffff', '#e9c9ff'], barFill: 'linear-gradient(180deg, #ffe3ff 0%, #c9a6ff 100%)', sem: { good: '#8dffcf', warn: '#ffe66d', bad: '#ffb3c0' }, orbs: ['#e2b8ff', '#a27cff', '#7fd3f7', '#c06bf5'], target: '#ffe66d', targetText: '#ffe66d', card: 'rgba(255,255,255,0.16)', deco: 'orbs', hdrLine: 'none', cardR: 24, cardBorder: '1.5px solid rgba(255,255,255,0.6)', cardTop: null, barR: '8px 8px 0 0', coverBar: [120, 6, 6] },
   glass: { name: 'Glass', font: "'Manrope', 'Inter', system-ui, sans-serif", headFont: "'Manrope', 'Inter', system-ui, sans-serif", hw: 400, nw: 500, blur: 14, orbBoost: 0.2, paper: '#0b2e26', bgImage: 'linear-gradient(125deg, #0f5c45 0%, #0b3329 34%, #07130f 68%, #1b0d07 100%)', ink: '#f4f0ea', muted: 'rgba(244,240,234,0.62)', grid: 'rgba(255,255,255,0.14)', axis: 'rgba(255,255,255,0.3)', header: 'transparent', headerFg: '#f7f3ee', headerSub: 'rgba(247,243,238,0.66)', cover: '#0b2e26', coverFg: '#f7f3ee', coverSub: '#ff7a3d', coverMuted: 'rgba(247,243,238,0.62)', accent: '#ff6a2a', bars: ['#ff9a62', '#ff6a2a', '#ff9a62'], barFill: 'linear-gradient(180deg, #ff8a4c 0%, #e5420f 100%)', sem: { good: '#5fe0b0', warn: '#ffc15e', bad: '#ff8274' }, orbs: ['#ff7a3d', '#e8400f', '#ff9d5c', '#2fae85'], target: '#7fe3c1', targetText: '#7fe3c1', card: 'rgba(255,255,255,0.07)', deco: 'orbs', hdrLine: 'none', cardR: 22, cardBorder: '1px solid rgba(255,255,255,0.2)', cardTop: null, barR: '8px 8px 0 0', coverBar: [64, 3, 3] },
-  korporat: { name: 'Korporat', paper: '#f4f6fa', ink: '#14213a', muted: '#5a6785', grid: '#dde2ec', axis: '#aeb7c8', header: '#12263f', headerFg: '#ffffff', headerSub: '#9FE1CB', cover: '#12263f', coverFg: '#ffffff', coverSub: '#9FE1CB', coverMuted: '#b4b8c4', accent: '#1D9E75', bars: ['#9FE1CB', '#1D9E75', '#0F6E56'], target: '#e0861c', targetText: '#b3690d', card: '#ffffff', deco: 'squares', hdrLine: '6px solid #1D9E75', cardR: 4, cardBorder: null, cardTop: '5px solid #1D9E75', barR: '0', coverBar: [14, 72, 0] },
-  malam: { name: 'Malam neon', paper: '#17152e', ink: '#eeecfb', muted: '#9a96c4', grid: '#34305a', axis: '#4a4580', header: 'transparent', headerFg: '#ffffff', headerSub: '#b9a9ff', cover: '#17152e', coverFg: '#ffffff', coverSub: '#b9a9ff', coverMuted: '#9a96c4', accent: '#a995ff', bars: ['#5b4fb0', '#a995ff', '#5b4fb0'], target: '#ffb84d', targetText: '#ffb84d', card: 'rgba(255,255,255,0.06)', deco: 'rings', hdrLine: '3px solid #a995ff', cardR: 28, cardBorder: '1px solid #4a4580', cardTop: null, barR: '12px 12px 0 0', coverBar: [96, 4, 4] },
-  pasir: { name: 'Editorial', paper: '#f4ece1', ink: '#2b2a28', muted: '#7d7468', grid: '#d9c9b3', axis: '#b9a68d', header: '#ebe0d0', headerFg: '#2b2a28', headerSub: '#7d7468', cover: '#f4ece1', coverFg: '#2b2a28', coverSub: '#c2603a', coverMuted: '#7d7468', accent: '#c2603a', bars: ['#e6b49c', '#c2603a', '#e6b49c'], target: '#2f6f8f', targetText: '#2f6f8f', card: '#fffaf3', deco: 'flat', hdrLine: '3px solid #2b2a28', cardR: 0, cardBorder: '2px solid #2b2a28', cardTop: null, barR: '0', coverBar: [140, 6, 0] },
-  neumorph: { name: 'Neumorph', font: "'Manrope', 'Inter', system-ui, sans-serif", headFont: "'Manrope', 'Inter', system-ui, sans-serif", hw: 700, nw: 700, neu: true, paper: '#dcebea', ink: '#0a6b66', muted: '#3f918b', grid: '#c3d9d7', axis: '#8fbdb9', header: 'transparent', headerFg: '#0a6b66', headerSub: '#3f918b', cover: '#dcebea', coverFg: '#0a6b66', coverSub: '#0d9488', coverMuted: '#3f918b', accent: '#0d9488', bars: ['#8fe3d8', '#14b8a6', '#8fe3d8'], barFill: 'linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%)', sem: { good: '#0d9488', warn: '#b7791f', bad: '#d1453b' }, target: '#d97706', targetText: '#b45309', card: '#dcebea', shadow: '9px 9px 20px rgba(120,160,157,0.55), -9px -9px 20px rgba(255,255,255,0.95)', deco: 'none', hdrLine: 'none', cardR: 26, cardBorder: 'none', cardTop: null, barR: '8px 8px 0 0', coverBar: [96, 8, 4] },
   skeuo: { name: 'Skeuomorph', font: "'Helvetica Neue', 'Inter', Arial, sans-serif", headFont: "Georgia, 'Times New Roman', serif", hw: 700, nw: 700, paper: '#e6dcc8', bgImage: 'repeating-linear-gradient(0deg, rgba(90,60,30,0.035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(90,60,30,0.03) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 30%, #f1e9d8 0%, #e2d6bd 70%, #d4c6a8 100%)', ink: '#3a2616', muted: '#7a6347', grid: '#d3c3a5', axis: '#b9a681', header: 'linear-gradient(180deg, #7a4d2c 0%, #5a3820 45%, #3f2614 100%)', headerFg: '#fbf1dc', headerSub: '#e6c88b', cover: '#e6dcc8', coverFg: '#3a2616', coverSub: '#a4571a', coverMuted: '#7a6347', accent: '#b4651e', bars: ['#e9c37a', '#c98614', '#e9c37a'], barFill: 'linear-gradient(180deg, #f8d57a 0%, #d99a1c 50%, #9a6410 100%)', sem: { good: '#2f7d3a', warn: '#b7791f', bad: '#b3362b' }, target: '#2e6b8a', targetText: '#2e6b8a', card: 'linear-gradient(180deg, #fffdf7 0%, #f3e9d3 100%)', shadow: 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -2px 5px rgba(120,90,50,0.16), 0 10px 18px -4px rgba(60,35,15,0.32), 0 2px 3px rgba(60,35,15,0.35)', deco: 'none', hdrLine: '4px dashed #e0b866', cardR: 14, cardBorder: '1px solid rgba(110,80,45,0.5)', cardTop: null, barR: '6px 6px 0 0', coverBar: [120, 8, 4] },
 };
-/* nama tema lama dipetakan ke 4 model baru */
-const THEME_ALIAS = {  navy: 'langit', terang: 'langit', lautan: 'malam', remotion: 'malam', ungu: 'malam', navyteal: 'korporat', senja: 'pasir' };
-const themeOf = (deck) => SLIDE_THEMES[THEME_ALIAS[deck.slideTheme] || deck.slideTheme] || SLIDE_THEMES.langit;
+/* hanya dua tema: Glass dan Skeuomorph; nama tema lain (termasuk yang lama) otomatis menjadi Glass */
+const themeKey = (t) => (t === 'skeuo' ? 'skeuo' : 'glass');
+const themeOf = (deck) => SLIDE_THEMES[themeKey(deck.slideTheme)];
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const digits = (v) => String(v == null ? '' : v).replace(/\D/g, '');
@@ -71,7 +65,7 @@ function statsOf(sales, key, bid, keys) {
 
 const DEFAULT = {
   version: 3,
-  slideTheme: 'langit',
+  slideTheme: 'glass',
   range: { from: '2026-10', to: '2026-12' },
   cover: { title: 'Laporan Penjualan', sub: 'Rancangan, angka menyusul', audience: 'Disajikan untuk HRD dan Manager' },
   closing: { title: 'Terima kasih', sub: 'Sesi tanya jawab' },
@@ -82,11 +76,11 @@ const DEFAULT = {
 /* Nama brand selalu huruf besar semua */
 function migrate(d) {
   const r = migrateRaw(d);
-  return r && { ...r, slideTheme: THEME_ALIAS[r.slideTheme] || r.slideTheme, sales: r.sales.map((x) => ({ ...x, brands: (x.brands || []).map((b) => ({ ...b, name: String(b.name || '').toUpperCase() })) })) };
+  return r && { ...r, slideTheme: themeKey(r.slideTheme), sales: r.sales.map((x) => ({ ...x, brands: (x.brands || []).map((b) => ({ ...b, name: String(b.name || '').toUpperCase() })) })) };
 }
 function migrateRaw(d) {
   if (!d || !Array.isArray(d.sales) || !d.cover || !d.closing) return null;
-  if (d.version === 3 && d.range && d.range.from && d.range.to) return d.slideTheme === 'navy' ? { ...d, slideTheme: 'langit' } : d;
+  if (d.version === 3 && d.range && d.range.from && d.range.to) return d.slideTheme === themeKey(d.slideTheme) ? d : { ...d, slideTheme: themeKey(d.slideTheme) };
   const names = Array.isArray(d.months) ? d.months : [];
   const idxs = names.map((n) => BULAN.findIndex((b) => b.toLowerCase() === String(n || '').trim().toLowerCase()));
   const year = new Date().getFullYear();
@@ -97,7 +91,7 @@ function migrateRaw(d) {
   }
   return {
     version: 3,
-    slideTheme: !d.slideTheme || d.slideTheme === 'navy' ? 'langit' : d.slideTheme,
+    slideTheme: themeKey(d.slideTheme),
     range: { from: keys[0], to: keys[keys.length - 1] },
     subline: d.subline != null && !/^Laporan penjualan/.test(d.subline) ? d.subline : null,
     cover: d.cover,
@@ -186,6 +180,36 @@ async function canvasDelete(session, tok, id) {
     return true;
   }
   return rpc('lp_canvas_delete', { p_name: session.name, p_pass: session.pass, p_id: id });
+}
+/* Catatan anonim: sales menulis lewat fungsi database yang memeriksa password tetapi tidak menyimpan nama; hanya token acak perangkat agar penulis bisa menghapus catatannya sendiri */
+const NOTES_URL = SB_BASE + '/rest/v1/lp_notes';
+const NOTE_MAX = 300, NOTES_PER_PAGE = 6;
+const noteTok = () => { try { let t = localStorage.getItem('lp-note-tok'); if (!t) { t = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('lp-note-tok', t); } return t; } catch (e) { return 'x'; } };
+async function notesList(session, tok) {
+  if (session.role === 'admin') {
+    const r = await fetch(NOTES_URL + '?select=id,teks,created_at&order=created_at.asc', { headers: sbHead(tok) });
+    if (!r.ok) throw new Error('nt ' + r.status);
+    return (await r.json()).map((x) => ({ ...x, mine: true }));
+  }
+  return rpc('lp_notes_list', { p_name: session.name, p_pass: session.pass, p_tok: noteTok() });
+}
+async function noteAdd(session, tok, teks) {
+  if (session.role === 'admin') {
+    const r = await fetch(NOTES_URL, { method: 'POST', headers: { ...sbHead(tok), Prefer: 'return=minimal' }, body: JSON.stringify({ teks }) });
+    if (!r.ok) throw new Error('nt ' + r.status);
+    return true;
+  }
+  const ok = await rpc('lp_note_add', { p_name: session.name, p_pass: session.pass, p_tok: noteTok(), p_teks: teks });
+  if (!ok) throw new Error('nt');
+  return true;
+}
+async function noteDel(session, tok, id) {
+  if (session.role === 'admin') {
+    const r = await fetch(NOTES_URL + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { ...sbHead(tok), Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('nt ' + r.status);
+    return true;
+  }
+  return rpc('lp_note_delete', { p_name: session.name, p_pass: session.pass, p_tok: noteTok(), p_id: id });
 }
 /* Riwayat hanya mencatat sales (admin tidak ditampilkan) dan yang terbaru di paling atas */
 const onlySales = (rows) => (Array.isArray(rows) ? rows : [])
@@ -808,7 +832,40 @@ function CanvasSlide({ item, deck, n, total }) {
   );
 }
 
+const notePages = (list) => {
+  const n = Math.max(1, Math.ceil(list.length / NOTES_PER_PAGE));
+  return Array.from({ length: n }, (_, p) => ({ kind: 'notes', key: p ? 'notes-' + p : 'notes', page: p, pages: n, count: list.length, entries: list.slice(p * NOTES_PER_PAGE, (p + 1) * NOTES_PER_PAGE) }));
+};
+function NotesSlide({ item, deck, n, total }) {
+  const T = themeOf(deck), sem = semOf(T);
+  const sub = `${item.count} catatan anonim` + (item.pages > 1 ? ` · halaman ${item.page + 1}/${item.pages}` : '');
+  return (
+    <div data-m="bg" style={{ width: W, height: H, background: T.bgImage || T.paper, color: T.ink, fontFamily: T.font || "'Inter', system-ui, sans-serif", position: 'relative', overflow: 'hidden', isolation: 'isolate' }}>
+      <Deco T={T} kind="sales" seed="notes" />
+      <div style={{ height: 100, position: 'relative', zIndex: 0, color: T.headerFg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', gap: 32 }}>
+        <div data-m="hdr" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 100, boxSizing: 'border-box', background: T.header, borderBottom: T.hdrLine, zIndex: -1 }} />
+        <LogoMark h={54} style={{ flex: 'none' }} />
+        <div data-m="title" data-mt="l" style={{ flex: 1, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: 54, letterSpacing: '-0.02em' }}>Catatan dari Sales</div>
+        <div data-m="sub" data-mt="r" style={{ width: 460, flex: 'none', textAlign: 'right', fontSize: 22, color: T.headerSub }}>{sub}</div>
+      </div>
+      <div style={{ padding: '22px 48px 0', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridAutoRows: 152, gap: 18 }}>
+        {item.entries.length === 0 && (
+          <div style={{ gridColumn: '1 / -1', height: 232, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.muted, fontSize: 24 }}>Belum ada catatan</div>
+        )}
+        {item.entries.map((e, i) => (
+          <div key={e.id} data-m={`card-${i}`} style={{ ...GLASS, ...blurOf(T), background: sem.card, border: T.cardBorder || `1px solid ${T.grid}`, ...(T.cardTop ? { borderTop: T.cardTop } : {}), borderRadius: T.cardR, padding: '14px 22px', boxSizing: 'border-box', display: 'flex', gap: 16, minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ fontFamily: 'Georgia, serif', fontSize: 64, lineHeight: '56px', color: T.accent, flex: 'none', height: 56 }}>“</div>
+            <div style={{ flex: 1, minWidth: 0, alignSelf: 'center', fontSize: 21, lineHeight: '28px', color: T.ink, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', wordBreak: 'break-word' }}>{e.teks}</div>
+          </div>
+        ))}
+      </div>
+      <div data-m="note" style={{ position: 'absolute', left: 48, right: 48, bottom: 22, display: 'flex', justifyContent: 'space-between', fontSize: 18, color: T.muted, borderTop: `1px solid ${T.grid}`, paddingTop: 10 }}><span>Ditulis anonim oleh tim sales</span><span>{n} / {total}</span></div>
+    </div>
+  );
+}
+
 function SlideView({ item, deck, n, total, ro, api, pick }) {
+  if (item.kind === 'notes') return <NotesSlide item={item} deck={deck} n={n} total={total} />;
   if (item.kind === 'canvas') return <CanvasSlide item={item} deck={deck} n={n} total={total} />;
   if (item.kind === 'cover') return <CoverSlide deck={deck} ro={ro} api={api} />;
   if (item.kind === 'closing') return <ClosingSlide deck={deck} ro={ro} api={api} />;
@@ -1080,14 +1137,52 @@ function CanvasPanel({ cv, ask }) {
   );
 }
 
-function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSave, ask, perm, cv }) {
-  const ro = item.kind === 'canvas' ? false : !perm.edit, adm = perm.admin;
+function NotesPanel({ nt, ask }) {
+  const [t, setT] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy || !t.trim()) return;
+    setBusy(true);
+    const ok = await nt.add(t.trim());
+    setBusy(false);
+    if (ok) setT('');
+  };
+  return (
+    <>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <div className="rounded-md bg-[var(--soft)] px-3 py-2 text-xs text-[var(--muted)]">Catatan ini anonim. Nama kamu tidak disimpan bersama catatan dan tidak tampil di slide.</div>
+        <div>
+          <div className="flex items-end justify-between"><label className="lbl" htmlFor="nt-teks">Tulis catatan</label><span className="mb-1 text-xs text-[var(--muted)]" aria-live="polite">{t.length}/{NOTE_MAX}</span></div>
+          <textarea id="nt-teks" className="field" rows={4} maxLength={NOTE_MAX} placeholder="Masukan, kendala, atau usulan untuk tim" value={t} onChange={(e) => setT(e.target.value.slice(0, NOTE_MAX))} />
+        </div>
+        <button type="submit" disabled={busy || !t.trim()} className="btn btn-green">{busy ? 'Mengirim…' : 'Kirim catatan'}</button>
+      </form>
+      <div className="border-t border-[var(--line)] pt-3">
+        <div className="head mb-2 font-semibold">Semua catatan <span className="text-sm font-normal text-[var(--muted)]">({nt.list.length})</span></div>
+        {nt.list.length === 0 && <p className="m-0 text-sm text-[var(--muted)]">Belum ada catatan.</p>}
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {nt.list.map((e, i) => (
+            <li key={e.id} style={tintOf(i)} className="flex items-start gap-2 rounded-lg border p-2">
+              <div className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{e.teks}{e.mine && !nt.isAdmin && <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">punyamu</span>}</div>
+              {e.mine && <button type="button" className="btn btn-danger shrink-0 px-3 py-1 text-xs" onClick={() => ask({ title: 'Hapus catatan?', body: 'Catatan ini akan dihapus dari slide.', confirm: 'Hapus', onConfirm: () => nt.del(e.id) })}>Hapus</button>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSave, ask, perm, cv, nt }) {
+  const ro = item.kind === 'canvas' || item.kind === 'notes' ? false : !perm.edit, adm = perm.admin;
   return (
     <aside className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 flex flex-col gap-3 lg:w-[22rem] lg:overflow-y-auto">
-      <div className="head font-semibold text-base">{item.kind === 'canvas' ? 'Form canvasing' : 'Isi data'}</div>
+      <div className="head font-semibold text-base">{item.kind === 'canvas' ? 'Form canvasing' : item.kind === 'notes' ? 'Catatan dari sales' : 'Isi data'}</div>
       {ro && <div className="rounded-md bg-[var(--soft)] px-3 py-2 text-xs text-[var(--muted)]">{item.kind === 'sales' ? `Slide ini milik ${item.sales.name || 'sales lain'}. Kamu hanya bisa melihatnya.` : 'Bagian ini hanya bisa diubah admin.'}</div>}
 
       {item.kind === 'canvas' && <CanvasPanel cv={cv} ask={ask} />}
+      {item.kind === 'notes' && <NotesPanel nt={nt} ask={ask} />}
       {item.kind === 'cover' && (
         <>
           <div><label className="lbl" htmlFor="c-title">Judul</label><input disabled={ro} id="c-title" className="field" value={deck.cover.title} onChange={(e) => api.setCover({ title: e.target.value })} /></div>
@@ -1702,6 +1797,7 @@ async function convertSlide(item, deck, n, total, api, slide, pptx, ctx) {
 function slideNotes(it, deck) {
   if (it.kind === 'cover') return [deck.cover.title, deck.cover.sub, periodOf(deck), deck.cover.audience].filter(Boolean).join('\n');
   if (it.kind === 'closing') return [deck.closing.title, deck.closing.sub].filter(Boolean).join('\n');
+  if (it.kind === 'notes') return it.entries.map((e) => '- ' + e.teks).join('\n') || 'Belum ada catatan';
   if (it.kind === 'canvas') return it.entries.map((e) => `${e.kontraktor} (${e.sales}) - ${e.produk}: ${e.catatan}`).join('\n') || 'Belum ada hasil canvasing';
   if (it.summary) { const S = summaryOf(it.sales, monthsOf(deck)); return [`${it.sales.name} · Kesimpulan · ${rangeText(deck)}`, S.any ? `Total penjualan ${rp(String(S.total))}${S.pct != null ? `, capaian ${Math.round(S.pct)}% dari target` : ''}` : 'Belum ada data', ...S.brands.map((b) => `${b.name}: ${rp(String(b.total))}${b.pct != null ? ' (' + Math.round(b.pct) + '%)' : ''}`)].join('\n'); }
   const s = it.sales, keys = monthsOf(deck), out = [`${s.name} · ${sublineOf(deck)}`];
@@ -1715,7 +1811,7 @@ function slideNotes(it, deck) {
   if (s.note) out.push(`Catatan dari ${s.name}: “${s.note}”`);
   return out.join('\n');
 }
-const labelOfItem = (it) => it.kind === 'cover' ? 'Sampul' : it.kind === 'closing' ? 'Penutup' : it.kind === 'canvas' ? 'Canvasing' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : (it.sales.name || 'Tanpa nama') + (it.summary ? ' · Kesimpulan' : it.pages > 1 ? ' ' + (it.page + 1) + '/' + it.pages : '');
+const labelOfItem = (it) => it.kind === 'cover' ? 'Sampul' : it.kind === 'closing' ? 'Penutup' : it.kind === 'notes' ? 'Catatan sales' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : it.kind === 'canvas' ? 'Canvasing' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : (it.sales.name || 'Tanpa nama') + (it.summary ? ' · Kesimpulan' : it.pages > 1 ? ' ' + (it.page + 1) + '/' + it.pages : '');
 async function exportPptx(items, deck, api, onProgress) {
   await Promise.all([loadLib(LIB_PPTX), loadLib(LIB_ZIP), loadLib(LIB_CONV)]);
   onProgress(0, items.length);
@@ -1792,6 +1888,18 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
       catch (e) { notify('Gagal menghapus canvasing', 'err'); }
     },
   };
+  const [notes, setNotes] = useState([]);
+  const loadNotes = () => getToken().then((t) => notesList(session, t)).then((l) => { if (Array.isArray(l)) setNotes(l); }).catch(() => {});
+  useEffect(() => {
+    loadNotes();
+    const t = setInterval(loadNotes, 30000);
+    return () => clearInterval(t);
+  }, []);
+  const nt = {
+    list: notes, isAdmin,
+    add: async (teks) => { try { await noteAdd(session, await getToken(), teks); await loadNotes(); notify('Catatan terkirim'); return true; } catch (e) { notify('Gagal mengirim catatan. Coba lagi.', 'err'); return false; } },
+    del: async (id) => { try { await noteDel(session, await getToken(), id); await loadNotes(); notify('Catatan dihapus'); } catch (e) { notify('Gagal menghapus catatan', 'err'); } },
+  };
   const [mk, setMk] = useState(null);
   const [focusReq, setFocusReq] = useState(null);
   const [moreRail, setMoreRail] = useState(false);
@@ -1863,7 +1971,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
     return () => clearTimeout(saveTimer.current);
   }, [deck]);
 
-  const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), ...canvasPages(canvas), { kind: 'closing', key: 'closing' }];
+  const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), ...canvasPages(canvas), ...notePages(notes), { kind: 'closing', key: 'closing' }];
   const safeIdx = Math.min(idx, items.length - 1);
   const cur = items[safeIdx];
 
@@ -2032,7 +2140,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && <Menu icon={<Swatch T={curTheme} />} label={<><span className="sr-only sm:not-sr-only">Tema</span><span className="hidden sm:inline">: {curTheme.name}</span></>} width={240}>
             {Object.entries(SLIDE_THEMES).map(([k, t]) => (
-              <MenuItem key={k} icon={<Swatch T={t} />} title={t.name} active={k === (THEME_ALIAS[deck.slideTheme] || deck.slideTheme)} onClick={() => api.setSlideTheme(k)} />
+              <MenuItem key={k} icon={<Swatch T={t} />} title={t.name} active={k === themeKey(deck.slideTheme)} onClick={() => api.setSlideTheme(k)} />
             ))}
           </Menu>}
           {isAdmin && <Menu icon={<MenuIcon />} label={<span className="sr-only sm:not-sr-only">Menu</span>} width={288}>
@@ -2089,7 +2197,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
           </div>
         </main>
 
-        <Panel perm={{ edit: canEdit(cur), admin: isAdmin }} item={cur} deck={deck} api={api} idx={cur.kind === 'sales' ? deck.sales.findIndex((x) => x.id === cur.sales.id) + 1 : 0} count={items.length} onMove={moveSales} mk={mk} setMk={setMk} onSave={saveNow} ask={ask} cv={cv} cv={cv}
+        <Panel perm={{ edit: canEdit(cur), admin: isAdmin }} item={cur} deck={deck} api={api} idx={cur.kind === 'sales' ? deck.sales.findIndex((x) => x.id === cur.sales.id) + 1 : 0} count={items.length} onMove={moveSales} mk={mk} setMk={setMk} nt={nt} onSave={saveNow} ask={ask} cv={cv} cv={cv}
           onDelete={() => ask({ title: `Hapus slide ${cur.kind === 'sales' ? (cur.sales.name || 'ini') : ''}?`.replace('  ', ' '), body: 'Semua brand, angka, dan catatan pada slide ini ikut terhapus.', confirm: 'Hapus slide', onConfirm: delSales })} />
       </div>
 
