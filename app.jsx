@@ -1514,6 +1514,101 @@ function ActivityModal({ deck, getToken, onClose }) {
   );
 }
 
+/* ===== Peringatan input tidak wajar dan rangkuman (admin) ===== */
+const curMonthKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const monthLbl = (k) => BULAN[parseKey(k).m] + ' ' + parseKey(k).y;
+function findingsOf(deck) {
+  const keys = monthsOf(deck), cur = curMonthKey(), out = [];
+  deck.sales.forEach((s) => s.brands.forEach((b) => {
+    const base = { sid: s.id, sname: s.name || 'Tanpa nama', bname: b.name || 'Brand' };
+    const tot = (i) => (i >= 0 && i < keys.length ? toNum(cellOf(s, keys[i], b.id).total) : null);
+    const missing = [], over = [];
+    keys.forEach((k, i) => {
+      const c = cellOf(s, k, b.id); if (c.skip) return;
+      const t = toNum(c.total), g = toNum(c.target);
+      if (t == null) { if (k < cur) missing.push(k); return; }
+      const sig = [s.id, b.id, k].join('|'), pt = tot(i - 1);
+      if (pt != null && pt > 0) {
+        if (t === 0) out.push({ ...base, key: sig + '|nol|' + t, level: 'high', text: `${monthLbl(k)}: total Rp 0, padahal ${monthLbl(keys[i - 1])} ${rp(String(pt))}.` });
+        else if (t / pt >= 3) out.push({ ...base, key: sig + '|naik|' + t, level: 'high', text: `${monthLbl(k)}: total ${rp(String(t))}, ${fmt1(t / pt)}x lipat dari ${monthLbl(keys[i - 1])} (${rp(String(pt))}). Kemungkinan kelebihan angka nol.` });
+        else if (t / pt <= 1 / 3) out.push({ ...base, key: sig + '|turun|' + t, level: 'high', text: `${monthLbl(k)}: total ${rp(String(t))}, turun tajam dari ${monthLbl(keys[i - 1])} (${rp(String(pt))}). Kemungkinan kurang angka nol.` });
+      }
+      if (g != null && g > 0 && t / g > 3) over.push({ k, t, g, txt: `total ${rp(String(t))} melebihi target ${rp(String(g))} sebesar ${Math.round((t / g - 1) * 100)}%` });
+      else if (g === 0 && t > 0) over.push({ k, t, g, txt: `total ${rp(String(t))} tetapi target Rp 0` });
+      else if (g == null) out.push({ ...base, key: sig + '|notarget|' + t, level: 'md', text: `${monthLbl(k)}: total ${rp(String(t))} terisi, target masih kosong.` });
+      if (i >= 2 && t > 0 && tot(i - 1) === t && tot(i - 2) === t && !(i >= 3 && tot(i - 3) === t)) out.push({ ...base, key: sig + '|sama|' + t, level: 'md', text: `${monthLbl(keys[i - 2])} sampai ${monthLbl(k)}: total sama persis (${rp(String(t))}). Mungkin disalin.` });
+    });
+    if (over.length === 1) out.push({ ...base, key: [s.id, b.id, over[0].k, 'target', over[0].t, over[0].g].join('|'), level: 'high', text: `${monthLbl(over[0].k)}: ${over[0].txt}.` });
+    else if (over.length > 1) out.push({ ...base, key: [s.id, b.id, 'target', over.map((x) => x.k + ':' + x.t + ':' + x.g).join(',')].join('|'), level: 'high', text: `${over.map((x) => monthLbl(x.k)).join(', ')}: total jauh di atas target (${over.map((x) => x.g ? Math.round((x.t / x.g - 1) * 100) + '%' : 'target 0').join(', ')}). Cek apakah targetnya salah isi.` });
+    if (missing.length) out.push({ ...base, key: [s.id, b.id, 'kosong', missing.join(',')].join('|'), level: 'md', text: `Belum diisi: ${missing.map(monthLbl).join(', ')}.` });
+  }));
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
+}
+function summaryTextOf(deck, open) {
+  const keys = monthsOf(deck), prog = progressOf(deck).map((p) => ({ ...p, pct: p.cells ? Math.round((p.om / p.cells) * 100) : 0 }));
+  const lines = [`Periode ${rangeText(deck)}: ${deck.sales.length} sales.`];
+  if (prog.length) {
+    const complete = prog.filter((p) => p.cells && p.om === p.cells).length, avg = Math.round(prog.reduce((a, p) => a + p.pct, 0) / prog.length);
+    lines.push(`${complete} dari ${prog.length} sales sudah mengisi omzet lengkap; rata-rata progres pengisian ${avg}%.`);
+    const lack = prog.filter((p) => p.pct < 100).sort((a, b) => a.pct - b.pct);
+    if (lack.length) lines.push('Belum lengkap: ' + lack.slice(0, 6).map((p) => `${p.s.name || 'Tanpa nama'} (${p.pct}%)`).join(', ') + (lack.length > 6 ? ` dan ${lack.length - 6} lainnya.` : '.'));
+  }
+  const sums = deck.sales.map((s) => ({ s, S: summaryOf(s, keys) })).filter((x) => x.S.any);
+  const T = sums.reduce((a, x) => a + x.S.total, 0), G = sums.reduce((a, x) => a + x.S.target, 0);
+  if (sums.length) lines.push(G ? `Total penjualan ${fmtCompact(T)} dari target ${fmtCompact(G)}, capaian ${Math.round((T / G) * 100)}%.` : `Total penjualan ${fmtCompact(T)} (target belum diisi).`);
+  const ranked = sums.filter((x) => x.S.pct != null).sort((a, b) => b.S.pct - a.S.pct);
+  if (ranked.length > 1) lines.push(`Capaian tertinggi: ${ranked[0].s.name} (${Math.round(ranked[0].S.pct)}%); terendah: ${ranked[ranked.length - 1].s.name} (${Math.round(ranked[ranked.length - 1].S.pct)}%).`);
+  const hi = open.filter((f) => f.level === 'high').length, md = open.length - hi;
+  lines.push(open.length ? `${hi} temuan perlu dicek dan ${md} perlu perhatian.` : 'Tidak ada input yang tampak tidak wajar.');
+  return lines;
+}
+function InsightModal({ deck, findings, dismissed, onOpen, onToggle, onClose }) {
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [onClose]);
+  const [flt, setFlt] = useState('all');
+  const [copied, setCopied] = useState(false);
+  const open = findings.filter((f) => !dismissed.includes(f.key)), done = findings.filter((f) => dismissed.includes(f.key));
+  const hi = open.filter((f) => f.level === 'high'), md = open.filter((f) => f.level === 'md');
+  const list = flt === 'high' ? hi : flt === 'md' ? md : flt === 'done' ? done : open;
+  const lines = summaryTextOf(deck, open);
+  const prog = progressOf(deck).map((p) => ({ ...p, pct: p.cells ? p.om / p.cells : 0 })).sort((a, b) => a.pct - b.pct);
+  const copy = () => { const t = lines.join('\n'); try { navigator.clipboard.writeText(t).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }, () => {}); } catch (e) {} };
+  const chips = [['all', 'Semua', open.length], ['high', 'Perlu dicek', hi.length], ['md', 'Perhatian', md.length], ['done', 'Sudah dicek', done.length]];
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Peringatan dan rangkuman" className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl bg-white shadow-xl ring-1 ring-black/5 sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3">
+          <h2 className="head m-0 text-base font-semibold">Peringatan dan rangkuman</h2>
+          <button type="button" className="btn" onClick={onClose} autoFocus>Tutup</button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <div className="flex items-center justify-between gap-2"><h3 className="head m-0 text-sm font-semibold">Rangkuman</h3><button type="button" className="btn !px-3 !py-1 text-xs" onClick={copy}>{copied ? 'Tersalin' : 'Salin teks'}</button></div>
+          <ul className="mb-0 mt-2 grid list-none gap-1.5 rounded-xl bg-[var(--soft)] p-3 text-sm">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+
+          <h3 className="head mb-2 mt-5 text-sm font-semibold">Progres pengisian per sales</h3>
+          <div className="grid gap-2 sm:grid-cols-2">{prog.map(({ s, cells, om }) => <div key={s.id} className="rounded-xl border border-[var(--line)] bg-white p-2.5"><Bar label={s.name || 'Tanpa nama'} n={om} of={cells} /></div>)}</div>
+
+          <div className="mb-2 mt-5 flex flex-wrap items-center justify-between gap-2"><h3 className="head m-0 text-sm font-semibold">Input yang perlu dicek</h3>
+            <div role="radiogroup" aria-label="Filter temuan" className="flex flex-wrap gap-1.5">{chips.map(([k, l, n]) => <button key={k} type="button" role="radio" aria-checked={flt === k} onClick={() => setFlt(k)} className={'rounded-lg border px-2.5 py-1 text-xs font-medium ' + (flt === k ? 'border-[#101828] bg-[#101828] text-white' : 'border-[var(--line)] bg-white')}>{l} {n}</button>)}</div></div>
+          {list.length === 0 && <p className="m-0 rounded-xl bg-[var(--soft)] px-3 py-3 text-sm text-[var(--muted)]">{flt === 'done' ? 'Belum ada temuan yang ditandai wajar.' : 'Tidak ada input yang tampak tidak wajar.'}</p>}
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {list.map((f) => (
+              <li key={f.key} className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-white px-3 py-2">
+                <span className={'mt-0.5 shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ' + (f.level === 'high' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800')}>{f.level === 'high' ? 'Perlu dicek' : 'Perhatian'}</span>
+                <div className="min-w-0 flex-1 text-sm"><div className="font-semibold">{f.sname} · {f.bname}</div><div className="break-words text-xs text-[var(--muted)]">{f.text}</div>
+                  <div className="mt-1.5 flex gap-1.5"><button type="button" className="btn !px-3 !py-1 text-xs" onClick={() => onOpen(f.sid)}>Buka slide</button><button type="button" className="btn !px-3 !py-1 text-xs" onClick={() => onToggle(f.key)}>{dismissed.includes(f.key) ? 'Batalkan tanda' : 'Tandai wajar'}</button></div></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* Atur urutan sales: tombol naik/turun atau seret. Hanya mengubah urutan data; Morph tidak terpengaruh karena dicocokkan per elemen, bukan per posisi slide. */
 function OrderModal({ deck, onReorder, onClose }) {
   const [drag, setDrag] = useState(null);
@@ -1894,6 +1989,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
   const [dlg, setDlg] = useState(null);
   const [undoDel, setUndoDel] = useState(null);
   const [showAct, setShowAct] = useState(false);
+  const [showInsight, setShowInsight] = useState(false);
   const [showOrder, setShowOrder] = useState(false);
   const [showRange, setShowRange] = useState(false);
   const [showLogo, setShowLogo] = useState(false);
@@ -2037,6 +2133,10 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
     setDeck((d) => ({ ...d, sales: d.sales.map((s) => { const c = changes.find((x) => x[0] === s.id); return c ? c[1] : s; }) }));
   }, [deck]);
 
+  const dismissed = Array.isArray(deck.dismissed) ? deck.dismissed : [];
+  const findings = isAdmin ? findingsOf(deck) : [];
+  const openFind = findings.filter((f) => !dismissed.includes(f.key));
+  const findBySales = {}; openFind.forEach((f) => { const c = findBySales[f.sid] || (findBySales[f.sid] = { n: 0, high: false }); c.n++; if (f.level === 'high') c.high = true; });
   const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), ...canvasPages(canvas), ...notePages(notes), { kind: 'closing', key: 'closing' }];
   const safeIdx = Math.min(idx, items.length - 1);
   const cur = items[safeIdx];
@@ -2214,6 +2314,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
             <MenuItem title="Foto sales" hint="Upload foto per sales, tampil/sembunyikan" onClick={() => setShowPhoto(true)} />
             <MenuItem title="Logo brand" hint="Upload logo per brand, tampil/sembunyikan logo dan nama" onClick={() => setShowLogo(true)} />
             <MenuItem title="Atur urutan sales" hint="Ubah urutan slide sales dengan seret atau panah" onClick={() => setShowOrder(true)} />
+            <MenuItem title="Peringatan dan rangkuman" hint={openFind.length ? `${openFind.length} input perlu dicek · rangkuman dan progres pengisian` : 'Rangkuman teks, progres pengisian, cek input tidak wajar'} onClick={() => setShowInsight(true)} />
             <MenuItem title="Riwayat dan progres" hint="Siapa yang masuk, apa yang diedit, dan progres omzet/target" onClick={() => setShowAct(true)} />
           </Menu>}
           {isAdmin && (
@@ -2236,9 +2337,9 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
           <nav ref={railRef} onScroll={updRail} aria-label="Daftar slide" className="flex gap-2 overflow-x-auto pb-2 lg:absolute lg:inset-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0">
             {items.map((it, i) => (
               <button key={it.key} onClick={() => setIdx(i)} aria-current={i === safeIdx}
-                className={'shrink-0 w-36 lg:w-full text-left rounded-md p-1 border-2 ' + (i === safeIdx ? 'border-[var(--accent)] bg-[var(--soft)]' : 'border-transparent hover:bg-[var(--soft)]') + (!isAdmin && !isMine(it) && it.kind !== 'canvas' ? ' opacity-60 hover:opacity-100' : '')}>
+                className={'relative shrink-0 w-36 lg:w-full text-left rounded-md p-1 border-2 ' + (i === safeIdx ? 'border-[var(--accent)] bg-[var(--soft)]' : 'border-transparent hover:bg-[var(--soft)]') + (!isAdmin && !isMine(it) && it.kind !== 'canvas' ? ' opacity-60 hover:opacity-100' : '')}>
                 <div className="aspect-video rounded-sm overflow-hidden border border-[var(--line)] pointer-events-none"><Fit><SlideView item={it} deck={deck} n={i + 1} total={items.length} ro api={api} /></Fit></div>
-                <div className="text-xs mt-1 truncate text-[var(--muted)]">{i + 1}. {labelOf(it)}{!isAdmin && isMine(it) && <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Saya</span>}</div>
+                <div className="text-xs mt-1 truncate text-[var(--muted)]">{i + 1}. {labelOf(it)}{isAdmin && it.kind === 'sales' && findBySales[it.sales.id] && <span title={findBySales[it.sales.id].n + ' input perlu dicek'} className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-semibold text-white" style={{ background: findBySales[it.sales.id].high ? '#dc2626' : '#BA7517' }}><span className="sr-only">Peringatan: </span>{findBySales[it.sales.id].n}</span>}{!isAdmin && isMine(it) && <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Saya</span>}</div>
               </button>
             ))}
             {isAdmin && <button className="btn shrink-0 lg:w-full" onClick={addSales} title="Tambah sales" aria-label="Tambah sales"><svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span className="hidden sm:inline">Sales</span></button>}
@@ -2282,6 +2383,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
       {showLogo && <LogoModal deck={deck} api={api} notify={notify} onClose={() => setShowLogo(false)} />}
       {showRange && <RangeModal deck={deck} api={api} onClose={() => setShowRange(false)} />}
       {showOrder && <OrderModal deck={deck} onReorder={reorderSales} onClose={() => setShowOrder(false)} />}
+      {showInsight && <InsightModal deck={deck} findings={findings} dismissed={dismissed} onClose={() => setShowInsight(false)} onOpen={(sid) => { setIdx(itemIndexOf(deck, sid)); setShowInsight(false); }} onToggle={(k) => api.setLogoOpt({ dismissed: dismissed.includes(k) ? dismissed.filter((x) => x !== k) : [...dismissed, k] })} />}
       {showAct && <ActivityModal deck={deck} getToken={getToken} onClose={() => setShowAct(false)} />}
     </div>
   );
