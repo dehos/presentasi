@@ -784,7 +784,7 @@ function SummarySlide({ sales, deck, n, total, pick }) {
 }
 
 /* ===== Canvasing: slide hasil kunjungan, 4 kartu per halaman ===== */
-const CANVAS_PER_PAGE = 4, CANVAS_MAX = 250;
+const CANVAS_PER_PAGE = 4, CANVAS_MAX = 250, SLIDE_NOTE_MAX = 200;
 const BRANDS_PER_SLIDE = 5;
 const salesPages = (s) => {
   const n = Math.max(1, Math.ceil(s.brands.length / BRANDS_PER_SLIDE)), base = Math.floor(s.brands.length / n), rem = s.brands.length % n;
@@ -1174,6 +1174,20 @@ function NotesPanel({ nt, ask }) {
   );
 }
 
+function BrandName({ id, value, ro, onChange }) {
+  const [ed, setEd] = useState(false);
+  if (ro) return <div className="px-1 font-semibold">{value || 'Brand'}</div>;
+  if (!ed) return (
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="min-w-0 truncate px-1 font-semibold">{value || 'Brand'}</span>
+      <button type="button" id={id + '-btn'} aria-label={'Ubah nama brand ' + (value || '')} className="shrink-0 rounded-md p-1 text-[var(--muted)] hover:bg-black/5" onClick={() => setEd(true)}>
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
+      </button>
+    </div>
+  );
+  return <input autoFocus id={id} aria-label="Nama brand" className="field font-semibold" value={value} onChange={(e) => onChange(e.target.value)} onBlur={() => setEd(false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); }} />;
+}
+
 function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSave, ask, perm, cv, nt }) {
   const ro = item.kind === 'canvas' || item.kind === 'notes' ? false : !perm.edit, adm = perm.admin;
   return (
@@ -1206,15 +1220,23 @@ function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSav
         const multiYear = parseKey(keys[0]).y !== parseKey(keys[keys.length - 1]).y;
         return (
           <>
-            <div className="-mt-2 text-sm text-[var(--muted)]">Slide <b className="text-[var(--fg)]">{s.name || 'tanpa nama'}</b></div>
+            {(() => {
+              const done = keys.filter((k) => s.brands.some((b) => toNum(cellOf(s, k, b.id).total) != null)).length;
+              return (
+                <div className="-mt-2 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between text-sm text-[var(--muted)]"><span>Slide <b className="text-[var(--fg)]">{s.name || 'tanpa nama'}</b></span><span aria-live="polite">Terisi {done} dari {keys.length} bulan</span></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-black/10"><div className="h-full rounded-full" style={{ width: (done / keys.length) * 100 + '%', background: '#1D9E75' }} /></div>
+                </div>
+              );
+            })()}
 
             <section className="flex flex-col gap-2" aria-labelledby="sec-bulan">
               <h3 id="sec-bulan" className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">1. Pilih bulan</h3>
               <div role="radiogroup" aria-label="Bulan" className="flex flex-wrap gap-1.5">
                 {keys.map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={k === ck} onClick={() => setMk(k)}
+                  <button key={k} type="button" role="radio" aria-checked={k === ck} aria-label={BULAN[parseKey(k).m] + ' ' + parseKey(k).y + (s.brands.some((b) => toNum(cellOf(s, k, b.id).total) != null) ? ', terisi' : ', kosong')} onClick={() => setMk(k)}
                     className={'rounded-lg border px-3.5 py-1.5 text-sm font-medium transition-colors ' + (k === ck ? 'border-[#101828] bg-[#101828] text-white' : 'border-[var(--line)] bg-white text-[var(--fg)] hover:bg-[var(--soft)]')}>
-                    {BULAN_PENDEK[parseKey(k).m]}{multiYear ? ' ' + String(parseKey(k).y).slice(2) : ''}
+                    {(() => { const f = s.brands.some((b) => toNum(cellOf(s, k, b.id).total) != null); return <><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: f ? '#1D9E75' : '#B4B2A9' }} /></>; })()}{BULAN_PENDEK[parseKey(k).m]}{multiYear ? ' ' + String(parseKey(k).y).slice(2) : ''}
                   </button>
                 ))}
               </div>
@@ -1226,17 +1248,24 @@ function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSav
                 const c = cellOf(s, ck, b.id);
                 const st = statsOf(s, ck, b.id, keys);
                 const pct = st.pct == null ? null : Math.round(st.pct);
+                const hp = keys.includes(prevKey(ck)), pc = hp ? cellOf(s, prevKey(ck), b.id) : null;
+                const prevTotal = pc ? toNum(pc.total) : null, prevTarget = pc ? toNum(pc.target) : null;
                 return (
                   <div key={b.id} style={tintOf(bi)} className="rounded-xl border p-3 flex flex-col gap-3">
-                    <input disabled={ro} id={`bn-${b.id}`} aria-label="Nama brand" className="field font-semibold" value={b.name} onChange={(e) => api.setBrand(s.id, b.id, e.target.value)} />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1"><BrandName id={`bn-${b.id}`} ro={ro} value={b.name} onChange={(v) => api.setBrand(s.id, b.id, v)} /></div>
+                      {pct != null && <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: pcol(pct, null) + '22', color: pcol(pct, null) }}>{pct}%</span>}
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="lbl" htmlFor={`v-${b.id}-${ck}`}>Total penjualan</label>
                         <input disabled={ro} id={`v-${b.id}-${ck}`} className="field" inputMode="numeric" placeholder="Rp 0" value={rp(c.total)} onChange={(e) => api.setCell(s.id, ck, b.id, { total: digits(e.target.value) })} />
+                        {prevTotal != null && <div className="mt-1 text-[11px] text-[var(--muted)]">{BULAN_PENDEK[parseKey(prevKey(ck)).m]}: {fmtCompact(prevTotal)}</div>}
                       </div>
                       <div>
                         <label className="lbl" htmlFor={`t-${b.id}-${ck}`}>Target</label>
                         <input disabled={ro} id={`t-${b.id}-${ck}`} className="field" inputMode="numeric" placeholder="Rp 0" value={rp(c.target)} onChange={(e) => api.setCell(s.id, ck, b.id, { target: digits(e.target.value) })} onBlur={() => api.fillTarget(s.id, ck, b.id, keys)} />
+                        {!ro && toNum(c.target) == null && prevTarget != null && <button type="button" className="mt-1 text-left text-[11px] font-medium text-[var(--accent)] underline" onClick={() => api.setCell(s.id, ck, b.id, { target: digits(String(prevTarget)) })}>Salin target {BULAN_PENDEK[parseKey(prevKey(ck)).m]} ({fmtCompact(prevTarget)})</button>}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-[var(--muted)]" aria-live="polite">
@@ -1244,16 +1273,27 @@ function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSav
                       <span className="w-40 shrink-0 text-right">{pct != null ? <>Capaian <b style={{ color: pcol(pct, null) }}>{pct}%</b> dari target</> : 'Isi total dan target'}</span>
                     </div>
                     {!ro && (
-                      <div className="flex items-center gap-2 border-t border-black/10 pt-3">
+                      <details className="border-t border-black/10 pt-2">
+                        <summary className="flex cursor-pointer list-none items-center justify-end gap-1 text-xs text-[var(--muted)] [&::-webkit-details-marker]:hidden"><span aria-hidden="true" className="text-base leading-none">⋯</span>Hapus bulan atau brand</summary>
+                        <div className="mt-2 flex items-center gap-2">
+
                         <button type="button" className="btn flex-1 !rounded-lg !px-3 !py-1.5 text-xs" disabled={!!c.skip}
                           onClick={() => ask({ title: `Hapus ${mName} untuk ${b.name || 'brand ini'}?`, body: `Total dan target ${mName} ${parseKey(ck).y} pada slide ${s.name || 'ini'} akan dihapus. Bulan lain dan brand tetap.`, confirm: 'Hapus bulan ini', onConfirm: () => api.clearCell(s.id, ck, b.id) })}><svg className="h-4 w-4 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18M10 14l4 4M14 14l-4 4" /></svg><span className="hidden sm:inline">Hapus bulan ini</span><span className="sr-only sm:hidden">Hapus bulan ini</span></button>
                         <button type="button" className="btn btn-danger flex-1 !rounded-lg !px-3 !py-1.5 text-xs" disabled={s.brands.length === 1}
                           onClick={() => ask({ title: `Hapus brand ${b.name || 'ini'}?`, body: `Brand ini dan angkanya di semua bulan pada slide ${s.name || 'ini'} akan dihapus.`, confirm: 'Hapus brand', onConfirm: () => api.delBrand(s.id, b.id) })}><svg className="h-4 w-4 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2M6 6l1 14a2 2 0 002 2h6a2 2 0 002-2l1-14M10 11v6M14 11v6" /></svg><span className="hidden sm:inline">Hapus brand</span><span className="sr-only sm:hidden">Hapus brand</span></button>
-                      </div>
+                        </div>
+                      </details>
                     )}
                   </div>
                 );
               })}
+              {(() => {
+                let t = 0, g = 0, any = false;
+                s.brands.forEach((b) => { const c = cellOf(s, ck, b.id), tv = toNum(c.total); if (tv != null) { any = true; t += tv; const gv = toNum(c.target); if (gv != null) g += gv; } });
+                if (!any) return null;
+                const p = g ? Math.round((t / g) * 100) : null;
+                return <div className="flex items-center justify-between rounded-lg bg-black/5 px-3 py-2 text-xs"><span className="text-[var(--muted)]">Total {mName}, semua brand</span><b>{fmtCompact(t)}{p != null ? ' · ' + p + '%' : ''}</b></div>;
+              })()}
               {s.brands.length > BRANDS_PER_SLIDE && <p className="m-0 text-xs text-[var(--muted)]">{`Brand dibagi rata ke ${Math.ceil(s.brands.length / BRANDS_PER_SLIDE)} slide.`}</p>}
               {!ro && api.undoDel && api.undoDel.sid === s.id && (
                 <button type="button" onClick={api.undoDelBrand} aria-label="Batal hapus brand" className="btn mx-auto !rounded-lg !px-3 !py-1.5 text-xs">
@@ -1266,8 +1306,8 @@ function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSav
             </section>
 
             <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-3" aria-labelledby="sec-cat">
-              <h3 id="sec-cat" className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">3. Catatan slide</h3>
-              <textarea disabled={ro} id="s-note" aria-label="Catatan" rows={3} className="field" placeholder="Tulis catatan yang tampil di slide" value={s.note} onChange={(e) => api.setSales(s.id, { note: e.target.value })} />
+              <div className="flex items-end justify-between"><h3 id="sec-cat" className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">3. Catatan slide</h3><span className="text-xs text-[var(--muted)]" aria-live="polite">{(s.note || '').length}/{SLIDE_NOTE_MAX}</span></div>
+              <textarea disabled={ro} id="s-note" aria-label="Catatan" rows={3} maxLength={SLIDE_NOTE_MAX} className="field" placeholder="Tulis catatan yang tampil di slide" value={s.note} onChange={(e) => api.setSales(s.id, { note: e.target.value })} />
             </section>
 
             {adm && (
