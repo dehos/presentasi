@@ -2011,6 +2011,32 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
     return () => clearTimeout(saveTimer.current);
   }, [deck]);
 
+  /* Target yang kosong otomatis terisi dari bulan terdekat yang punya target (bulan sebelumnya dulu); bulan yang sengaja dihapus (skip) dilewati */
+  useEffect(() => {
+    if (!loaded.current) return;
+    const keys = monthsOf(deck);
+    const fill = (s) => {
+      let data = null;
+      s.brands.forEach((b) => {
+        keys.forEach((k, i) => {
+          const c = cellOf(s, k, b.id);
+          if (c.skip || digits(c.target) !== '') return;
+          let src = '';
+          for (let j = i - 1; j >= 0 && !src; j--) src = digits(cellOf(s, keys[j], b.id).target);
+          for (let j = i + 1; j < keys.length && !src; j++) src = digits(cellOf(s, keys[j], b.id).target);
+          if (!src) return;
+          data = data || { ...s.data };
+          data[k] = { ...(data[k] || {}), [b.id]: { ...c, target: src } };
+        });
+      });
+      return data ? { ...s, data } : null;
+    };
+    const mine = (s) => isAdmin || sameName(s.name, session.name);
+    const changes = deck.sales.filter(mine).map((s) => [s.id, fill(s)]).filter((x) => x[1]);
+    if (!changes.length) return;
+    setDeck((d) => ({ ...d, sales: d.sales.map((s) => { const c = changes.find((x) => x[0] === s.id); return c ? c[1] : s; }) }));
+  }, [deck]);
+
   const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), ...canvasPages(canvas), ...notePages(notes), { kind: 'closing', key: 'closing' }];
   const safeIdx = Math.min(idx, items.length - 1);
   const cur = items[safeIdx];
