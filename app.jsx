@@ -1521,26 +1521,16 @@ function findingsOf(deck) {
   const keys = monthsOf(deck), cur = curMonthKey(), out = [];
   deck.sales.forEach((s) => s.brands.forEach((b) => {
     const base = { sid: s.id, sname: s.name || 'Tanpa nama', bname: b.name || 'Brand' };
-    const tot = (i) => (i >= 0 && i < keys.length ? toNum(cellOf(s, keys[i], b.id).total) : null);
-    const missing = [], over = [];
-    keys.forEach((k, i) => {
+    const noTotal = [], noTarget = [], tg = [];
+    keys.forEach((k) => {
       const c = cellOf(s, k, b.id); if (c.skip) return;
-      const t = toNum(c.total), g = toNum(c.target);
-      if (t == null) { if (k < cur) missing.push(k); return; }
-      const sig = [s.id, b.id, k].join('|'), pt = tot(i - 1);
-      if (pt != null && pt > 0) {
-        if (t === 0) out.push({ ...base, key: sig + '|nol|' + t, level: 'high', text: `${monthLbl(k)}: total Rp 0, padahal ${monthLbl(keys[i - 1])} ${rp(String(pt))}.` });
-        else if (t / pt >= 3) out.push({ ...base, key: sig + '|naik|' + t, level: 'high', text: `${monthLbl(k)}: total ${rp(String(t))}, ${fmt1(t / pt)}x lipat dari ${monthLbl(keys[i - 1])} (${rp(String(pt))}). Kemungkinan kelebihan angka nol.` });
-        else if (t / pt <= 1 / 3) out.push({ ...base, key: sig + '|turun|' + t, level: 'high', text: `${monthLbl(k)}: total ${rp(String(t))}, turun tajam dari ${monthLbl(keys[i - 1])} (${rp(String(pt))}). Kemungkinan kurang angka nol.` });
-      }
-      if (g != null && g > 0 && t / g > 3) over.push({ k, t, g, txt: `total ${rp(String(t))} melebihi target ${rp(String(g))} sebesar ${Math.round((t / g - 1) * 100)}%` });
-      else if (g === 0 && t > 0) over.push({ k, t, g, txt: `total ${rp(String(t))} tetapi target Rp 0` });
-      else if (g == null) out.push({ ...base, key: sig + '|notarget|' + t, level: 'md', text: `${monthLbl(k)}: total ${rp(String(t))} terisi, target masih kosong.` });
-      if (i >= 2 && t > 0 && tot(i - 1) === t && tot(i - 2) === t && !(i >= 3 && tot(i - 3) === t)) out.push({ ...base, key: sig + '|sama|' + t, level: 'md', text: `${monthLbl(keys[i - 2])} sampai ${monthLbl(k)}: total sama persis (${rp(String(t))}). Mungkin disalin.` });
+      if (toNum(c.total) == null && k < cur) noTotal.push(k);
+      const g = toNum(c.target);
+      if (g == null) noTarget.push(k); else tg.push({ k, g });
     });
-    if (over.length === 1) out.push({ ...base, key: [s.id, b.id, over[0].k, 'target', over[0].t, over[0].g].join('|'), level: 'high', text: `${monthLbl(over[0].k)}: ${over[0].txt}.` });
-    else if (over.length > 1) out.push({ ...base, key: [s.id, b.id, 'target', over.map((x) => x.k + ':' + x.t + ':' + x.g).join(',')].join('|'), level: 'high', text: `${over.map((x) => monthLbl(x.k)).join(', ')}: total jauh di atas target (${over.map((x) => x.g ? Math.round((x.t / x.g - 1) * 100) + '%' : 'target 0').join(', ')}). Cek apakah targetnya salah isi.` });
-    if (missing.length) out.push({ ...base, key: [s.id, b.id, 'kosong', missing.join(',')].join('|'), level: 'md', text: `Belum diisi: ${missing.map(monthLbl).join(', ')}.` });
+    if (noTotal.length) out.push({ ...base, key: [s.id, b.id, 'kosong', noTotal.join(',')].join('|'), level: 'high', text: `Total belum diisi: ${noTotal.map(monthLbl).join(', ')}.` });
+    if (noTarget.length) out.push({ ...base, key: [s.id, b.id, 'notarget', noTarget.join(',')].join('|'), level: 'high', text: `Target masih kosong: ${noTarget.map(monthLbl).join(', ')}.` });
+    if (new Set(tg.map((x) => x.g)).size > 1) out.push({ ...base, key: [s.id, b.id, 'beda', tg.map((x) => x.k + ':' + x.g).join(',')].join('|'), level: 'md', text: `Target berbeda antarbulan: ${tg.map((x) => `${BULAN_PENDEK[parseKey(x.k).m]} ${rp(String(x.g))}`).join(', ')}.` });
   }));
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
 }

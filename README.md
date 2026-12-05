@@ -21,7 +21,7 @@ Editor slide laporan penjualan. Satu slide untuk satu sales, dengan nama bulan, 
 - Slide otomatis beralih ke tampilan padat bila brand banyak (5 ke atas); sampai sekitar 24 brand tetap terbaca. Di tampilan paling padat, tiap bulan hanya menampilkan persen capaian dan naik/turun
 - Data dan tema tersimpan otomatis di database Supabase (tabel `lp_deck`); admin memakai cadangan di browser (localStorage)
 - Slide **Catatan dari Sales** (sebelum penutup): semua sales dan admin bisa menulis catatan anonim (maks. 300 karakter, 6 per halaman). Disimpan di tabel `lp_notes` tanpa nama penulis; sales hanya bisa menghapus catatan yang ditulis dari perangkatnya, admin bisa menghapus semuanya.
-- Menu admin **Peringatan dan rangkuman**: rangkuman teks (bisa disalin), progres pengisian per sales, dan daftar input yang tampak tidak wajar (lonjakan/penurunan 3x atau lebih, total jauh di atas target, angka sama persis 3 bulan, target kosong, bulan lewat belum diisi). Badge merah/oranye muncul di thumbnail slide sales yang bermasalah; temuan bisa ditandai wajar (tersimpan di `deck.dismissed`).
+- Menu admin **Peringatan dan rangkuman**: rangkuman teks (bisa disalin), progres pengisian per sales, dan daftar temuan input: total belum diisi (bulan yang sudah lewat), target masih kosong, dan target berbeda antarbulan. Badge merah/oranye muncul di thumbnail slide sales yang bermasalah; temuan bisa ditandai wajar (tersimpan di `deck.dismissed`).
 
 - Di tabel angka tiap brand, bulan terbaru berada di baris paling atas (bar grafik tetap urut dari bulan awal ke akhir)
 - Admin: tombol Menu → **Rentang bulan** mengubah rentang yang langsung dipakai semua slide sales, ringkasan, dan export
