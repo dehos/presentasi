@@ -495,10 +495,10 @@ function SalesSlide({ sales, deck, n, total, pick, page = 0, pages = 1, combined
   const crossYear = parseKey(keys[0]).y !== parseKey(keys[keys.length - 1]).y;
   const dense = false;
   const photo = photoOf(sales, deck);
-  const chartH = keys.length <= 3 ? 215 : keys.length <= 4 ? 175 : 140;
-  const rowH = keys.length <= 3 ? 42 : keys.length <= 4 ? 38 : 33;
-  const rowFs = nb > 4 ? 14 : nb > 3 ? 15 : compact ? 16 : 17;
-  const labW = (nb > 4 ? 28 : compact ? 38 : 48) + (crossYear ? 18 : 0);
+  const chartH = keys.length <= 3 ? 150 : keys.length <= 4 ? 125 : 100;
+  const rowH = keys.length <= 3 ? 48 : keys.length <= 4 ? 44 : 38;
+  const rowFs = nb > 4 ? 14 : nb > 3 ? 16 : compact ? 21 : 22;
+  const labW = (nb > 4 ? 28 : compact ? 44 : 54) + (crossYear ? 20 : 0);
   const short = (k) => BULAN_PENDEK[parseKey(k).m] + (crossYear ? ' ' + String(parseKey(k).y).slice(2) : '');
   return (
     <div data-m="bg" style={{ width: W, height: H, background: T.bgImage || T.paper, color: T.ink, fontFamily: T.font || "'Inter', system-ui, sans-serif", position: 'relative', overflow: 'hidden', isolation: 'isolate' }}>
@@ -543,13 +543,13 @@ function SalesSlide({ sales, deck, n, total, pick, page = 0, pages = 1, combined
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 10, height: chartH }}>
                   {st.map((x, i) => (
                     <Hit key={keys[i]} pick={pick} target={{ month: keys[i], id: `v-${b.id}-${keys[i]}` }} label={`Isi ${b.name} ${BULAN[parseKey(keys[i]).m]}`}
-                      style={{ flex: 1, maxWidth: 76, height: chartH }}>
+                      style={{ flex: 1, maxWidth: 56, height: chartH }}>
                       <Glass T={T} pct={x.pct} total={x.total} h={chartH} />
                     </Hit>
                   ))}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 6, fontSize: 15, color: T.muted }}>
-                  {keys.map((k) => <div key={k} style={{ flex: 1, maxWidth: 76, textAlign: 'center', lineHeight: 1.15 }}>{short(k)}</div>)}
+                  {keys.map((k) => <div key={k} style={{ flex: 1, maxWidth: 56, textAlign: 'center', lineHeight: 1.15 }}>{short(k)}</div>)}
                 </div>
                 <div style={{ marginTop: 10 }}>
                   {keys.map((k, i) => [k, i]).reverse().map(([k, i], pos) => (
