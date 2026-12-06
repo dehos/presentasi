@@ -274,6 +274,15 @@ function Ed({ value, onChange, ro, money, style, placeholder, label }) {
   );
 }
 
+/* Seperti Ed, tetapi boleh beberapa baris: Enter membuat baris/paragraf baru; tinggi menyesuaikan isi */
+function EdMulti({ value, onChange, ro, label }) {
+  const ref = useRef(null);
+  const v = value == null ? '' : String(value);
+  useLayoutEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } }, [v]);
+  if (ro) return <span style={{ display: 'block' }}>{v === '' ? ' ' : v.split('\n').map((l, i) => <React.Fragment key={i}>{i > 0 && <br />}{l}</React.Fragment>)}</span>;
+  return <textarea ref={ref} rows={1} className="ed" aria-label={label} value={v} onChange={(e) => onChange(e.target.value)} style={{ display: 'block', resize: 'none', overflow: 'hidden', lineHeight: 'inherit' }} />;
+}
+
 const headFont = "'Space Grotesk', system-ui, sans-serif";
 
 const lum = (hex) => { const h = hex.replace('#', ''); const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
@@ -628,7 +637,7 @@ function ClosingSlide({ deck, ro, api }) {
         <Ed ro={ro} value={deck.closing.title} label="Judul penutup" onChange={(v) => api.setClosing({ title: v })} />
       </div>
       <div data-m="sub" data-mt="l" style={{ fontSize: 36, color: T.coverSub, marginTop: 28 }}>
-        <Ed ro={ro} value={deck.closing.sub} label="Subjudul penutup" onChange={(v) => api.setClosing({ sub: v })} />
+        <EdMulti ro={ro} value={deck.closing.sub} label="Subjudul penutup" onChange={(v) => api.setClosing({ sub: v })} />
       </div>
     </div>
   );
@@ -1209,7 +1218,7 @@ function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSav
       {item.kind === 'closing' && (
         <>
           <div><label className="lbl" htmlFor="x-title">Judul</label><input disabled={ro} id="x-title" className="field" value={deck.closing.title} onChange={(e) => api.setClosing({ title: e.target.value })} /></div>
-          <div><label className="lbl" htmlFor="x-sub">Subjudul</label><input disabled={ro} id="x-sub" className="field" value={deck.closing.sub} onChange={(e) => api.setClosing({ sub: e.target.value })} /></div>
+          <div><label className="lbl" htmlFor="x-sub">Subjudul</label><textarea disabled={ro} id="x-sub" className="field" rows={3} value={deck.closing.sub} onChange={(e) => api.setClosing({ sub: e.target.value })} /></div>
         </>
       )}
 
