@@ -1576,15 +1576,11 @@ function fillReportOf(deck) {
     return { name: s.name || 'Tanpa nama', cells, om, noTotal, full: !noTotal.length };
   });
   const done = rows.filter((r) => r.full), lack = rows.filter((r) => !r.full);
-  const out = [{ lvl: 0, t: `Periode ${rangeText(deck)}: ${done.length} dari ${rows.length} sales sudah mengisi lengkap, ${lack.length} belum lengkap.` }];
-  if (done.length) out.push({ lvl: 0, t: `Sudah lengkap (${done.length}): ${done.map((r) => r.name).join(', ')}.` });
+  const out = [{ lvl: 0, t: `${rangeText(deck)} · ${done.length}/${rows.length} sales sudah lengkap` }];
+  if (done.length) out.push({ lvl: 0, t: `Lengkap: ${done.map((r) => r.name).join(', ')}` });
   if (lack.length) {
-    out.push({ lvl: 0, t: `Belum lengkap (${lack.length}):` });
-    lack.forEach((r) => {
-      if (r.om === 0) { out.push({ lvl: 1, t: `${r.name}: belum mengisi sama sekali (semua brand, semua bulan).` }); return; }
-      out.push({ lvl: 1, t: `${r.name}: ${r.om} dari ${r.cells} isian sudah terisi.` });
-      out.push({ lvl: 2, t: `Belum diisi: ${r.noTotal.join('; ')}.` });
-    });
+    out.push({ lvl: 0, t: 'Belum:' });
+    lack.forEach((r) => out.push({ lvl: 1, t: `${r.name}: ${r.om === 0 ? 'belum mengisi' : r.noTotal.join('; ')}` }));
   }
   return out;
 }
@@ -1612,7 +1608,7 @@ function InsightModal({ deck, findings, dismissed, onOpen, onToggle, onClose }) 
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
           <div className="flex items-center justify-between gap-2"><h3 className="head m-0 text-sm font-semibold">Rangkuman pengisian</h3><button type="button" className="btn !px-3 !py-1 text-xs" onClick={copy}>{copied ? 'Tersalin' : 'Salin teks'}</button></div>
-          <div className="mb-0 mt-2 grid gap-1 rounded-xl bg-[var(--soft)] p-3 text-sm">{report.map((l, i) => <div key={i} className={'break-words ' + (l.lvl === 1 ? 'font-semibold' : l.lvl === 2 ? 'text-xs text-[var(--muted)]' : '')} style={{ paddingLeft: l.lvl * 14 }}>{l.t}</div>)}</div>
+          <div className="mb-0 mt-2 grid gap-1 rounded-xl bg-[var(--soft)] p-3 text-sm">{report.map((l, i) => <div key={i} className={'break-words ' + (l.lvl === 1 ? 'font-medium' : '')} style={{ paddingLeft: l.lvl * 14 }}>{l.t}</div>)}</div>
 
           <h3 className="head mb-2 mt-5 text-sm font-semibold">Progres pengisian per sales</h3>
           <div className="grid gap-2 sm:grid-cols-2">{prog.map(({ s, cells, om }) => <div key={s.id} className="rounded-xl border border-[var(--line)] bg-white p-2.5"><Bar label={s.name || 'Tanpa nama'} n={om} of={cells} /></div>)}</div>
