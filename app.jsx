@@ -1556,27 +1556,24 @@ function findingsOf(deck) {
   }));
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
 }
-/* Rangkuman pengisian per sales: siapa yang sudah / belum mengisi, dan kalau belum: brand apa di bulan apa. Sel yang sengaja dihapus (skip) tidak dihitung. */
+/* Rangkuman pengisian per sales: siapa yang sudah / belum mengisi omzet, dan kalau belum: brand apa di bulan apa. Target diabaikan (brand boleh tanpa target). Sel yang sengaja dihapus (skip) tidak dihitung. */
 function fillReportOf(deck) {
   const keys = monthsOf(deck), cy = parseKey(keys[0]).y !== parseKey(keys[keys.length - 1]).y;
   const ml = (k) => BULAN_PENDEK[parseKey(k).m] + (cy ? ' ' + String(parseKey(k).y).slice(2) : '');
   const monthsTxt = (ms) => (ms.length === keys.length ? 'semua bulan' : ms.map(ml).join(', '));
   const rows = deck.sales.map((s) => {
-    let cells = 0, om = 0, tg = 0;
-    const noTotal = [], noTarget = [];
+    let cells = 0, om = 0;
+    const noTotal = [];
     s.brands.forEach((b) => {
-      const mt = [], mg = [];
+      const mt = [];
       keys.forEach((k) => {
         const c = cellOf(s, k, b.id); if (c.skip) return;
         cells++;
         if (digits(c.total) !== '') om++; else mt.push(k);
-        if (digits(c.target) !== '') tg++; else mg.push(k);
       });
-      const nm = b.name || 'Brand';
-      if (mt.length) noTotal.push(`${nm} (${monthsTxt(mt)})`);
-      if (mg.length) noTarget.push(`${nm} (${monthsTxt(mg)})`);
+      if (mt.length) noTotal.push(`${b.name || 'Brand'} (${monthsTxt(mt)})`);
     });
-    return { s, name: s.name || 'Tanpa nama', cells, om, tg, noTotal, noTarget, full: !noTotal.length && !noTarget.length };
+    return { name: s.name || 'Tanpa nama', cells, om, noTotal, full: !noTotal.length };
   });
   const done = rows.filter((r) => r.full), lack = rows.filter((r) => !r.full);
   const out = [{ lvl: 0, t: `Periode ${rangeText(deck)}: ${done.length} dari ${rows.length} sales sudah mengisi lengkap, ${lack.length} belum lengkap.` }];
@@ -1584,10 +1581,9 @@ function fillReportOf(deck) {
   if (lack.length) {
     out.push({ lvl: 0, t: `Belum lengkap (${lack.length}):` });
     lack.forEach((r) => {
-      if (r.om === 0 && r.tg === 0) { out.push({ lvl: 1, t: `${r.name}: belum mengisi sama sekali (omzet dan target, semua brand).` }); return; }
-      out.push({ lvl: 1, t: `${r.name}: omzet terisi ${r.om} dari ${r.cells}, target terisi ${r.tg} dari ${r.cells}.` });
-      if (r.noTotal.length) out.push({ lvl: 2, t: `Omzet belum diisi: ${r.noTotal.join('; ')}.` });
-      if (r.noTarget.length) out.push({ lvl: 2, t: `Target belum diisi: ${r.noTarget.join('; ')}.` });
+      if (r.om === 0) { out.push({ lvl: 1, t: `${r.name}: belum mengisi sama sekali (semua brand, semua bulan).` }); return; }
+      out.push({ lvl: 1, t: `${r.name}: ${r.om} dari ${r.cells} isian sudah terisi.` });
+      out.push({ lvl: 2, t: `Belum diisi: ${r.noTotal.join('; ')}.` });
     });
   }
   return out;
