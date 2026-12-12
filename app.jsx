@@ -2117,6 +2117,8 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
         keys.forEach((k, i) => {
           const c = cellOf(s, k, b.id);
           if (c.skip || digits(c.target) !== '') return;
+          /* kolom target yang sedang diketik tidak diisi otomatis, supaya bisa dihapus lalu diganti angka baru */
+          if (typeof document !== 'undefined' && document.activeElement && document.activeElement.id === `t-${b.id}-${k}`) return;
           let src = '';
           for (let j = i - 1; j >= 0 && !src; j--) src = digits(cellOf(s, keys[j], b.id).target);
           for (let j = i + 1; j < keys.length && !src; j++) src = digits(cellOf(s, keys[j], b.id).target);
