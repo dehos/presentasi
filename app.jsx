@@ -663,6 +663,12 @@ function summaryOf(sales, keys) {
   const ranked = brands.filter((b) => b.pct != null).sort((a, b) => b.pct - a.pct);
   return { months, total, target, pct: target ? (total / target) * 100 : null, trend, last, prev, brands, ranked, any: filled.length > 0 };
 }
+/* keterangan periode kesimpulan, mis. "3 bulan terakhir · Okt–Des"; tahun ditambahkan bila rentang melewati pergantian tahun */
+function rangeLabel(keys) {
+  const a = parseKey(keys[0]), b = parseKey(keys[keys.length - 1]), cy = a.y !== b.y;
+  const f = (p) => BULAN_PENDEK[p.m] + (cy ? ' ' + String(p.y).slice(2) : '');
+  return keys.length > 1 ? `${keys.length} bulan terakhir · ${f(a)}–${f(b)}` : `Bulan ${f(a)}`;
+}
 function summaryLines(S) {
   const lines = [];
   if (!S.any) lines.push('Belum ada data penjualan yang diisi.');
@@ -691,7 +697,10 @@ function CombinedSummary({ sales, keys, T, sem }) {
   const lines = summaryLines(S);
   return (
     <div data-m="card-1" style={{ ...GLASS, ...blurOf(T), flex: '0 0 400px', boxSizing: 'border-box', background: sem.card, border: T.cardBorder || `1px solid ${T.grid}`, ...(T.cardTop ? { borderTop: T.cardTop } : {}), borderRadius: T.cardR, padding: '16px 20px' }}>
-      <div style={{ fontFamily: T.headFont || headFont, fontWeight: T.nw || 600, fontSize: 24, marginBottom: 8 }}>Kesimpulan</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.nw || 600, fontSize: 24, marginBottom: 8 }}>
+        <span style={{ flex: 'none' }}>Kesimpulan</span>
+        <span style={{ fontFamily: T.font || "'Inter', system-ui, sans-serif", fontWeight: 500, fontSize: 14, color: T.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{rangeLabel(keys)}</span>
+      </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         {[['Total', S.any ? fmtCompact(S.total) : '–', T.ink], ['Capaian', S.pct == null ? '–' : Math.round(S.pct) + '%', pc(S.pct)], ['Tren', S.trend == null ? '–' : (Math.abs(S.trend) < 0.05 ? '' : S.trend > 0 ? '▲ ' : '▼ ') + fmt1(Math.abs(S.trend)) + '%', S.trend == null ? T.muted : S.trend >= 0 ? sem.good : sem.bad]].map(([l, v, c]) => (
           <div key={l} style={{ flex: l === 'Capaian' ? 0.5 : 1.25, minWidth: 0, ...(T.neu ? NEU_IN : { border: `1px solid ${T.grid}` }), borderRadius: Math.round(T.cardR * 0.6), padding: '6px 10px' }}>
@@ -764,7 +773,10 @@ function SummarySlide({ sales, deck, n, total, pick }) {
           </div>
         </div>
         <div data-m="card-1" style={{ ...card, flex: 1, minWidth: 0, height: 480 }}>
-          <div style={{ fontFamily: T.headFont || headFont, fontWeight: T.nw || 600, fontSize: 24, marginBottom: 10 }}>Kesimpulan</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.nw || 600, fontSize: 24, marginBottom: 10 }}>
+            <span style={{ flex: 'none' }}>Kesimpulan</span>
+            <span style={{ fontFamily: T.font || "'Inter', system-ui, sans-serif", fontWeight: 500, fontSize: 16, color: T.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{rangeLabel(keys)}</span>
+          </div>
           <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
             {[['Total pencapaian', S.any ? rp(String(Math.round(S.total))) : '–', T.ink, 18], ['Total target', S.target ? rp(String(Math.round(S.target))) : '–', T.ink, 18], ['Capaian', S.pct == null ? '–' : Math.round(S.pct) + '%', pc(S.pct), 26]].map(([l, v, c, f]) => (
               <div key={l} style={{ flex: 1, minWidth: 0, ...(T.neu ? NEU_IN : { border: `1px solid ${T.grid}` }), borderRadius: Math.round(T.cardR * 0.6), padding: '6px 10px' }}>
