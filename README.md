@@ -1,6 +1,6 @@
 # Presentasi Dhouse
 
-Editor slide laporan penjualan. Satu slide untuk satu sales, dengan nama bulan, produk, angka, dan target yang bisa diedit langsung. Dibuat dengan React dan Tailwind CSS, tanpa langkah build.
+Editor slide laporan penjualan. Satu slide untuk satu sales, dengan nama bulan, produk, angka, dan target yang bisa diedit langsung. Dibuat dengan React dan Tailwind CSS (dimuat dari CDN, tanpa bundler). `app.jsx` dikompilasi ke `app.js` dengan esbuild, lihat "Catatan performa".
 
 ## Fitur
 
@@ -22,14 +22,11 @@ Editor slide laporan penjualan. Satu slide untuk satu sales, dengan nama bulan, 
 - Data dan tema tersimpan otomatis di database Supabase (tabel `lp_deck`); admin memakai cadangan di browser (localStorage)
 - Slide **Catatan dari Sales** (sebelum penutup): semua sales dan admin bisa menulis catatan anonim (maks. 300 karakter, 6 per halaman). Disimpan di tabel `lp_notes` tanpa nama penulis; sales hanya bisa menghapus catatan yang ditulis dari perangkatnya, admin bisa menghapus semuanya.
 - Menu admin **Peringatan dan rangkuman**: rangkuman teks (bisa disalin), progres pengisian per sales, dan daftar temuan input: total belum diisi (bulan yang sudah lewat), target masih kosong, dan target berbeda antarbulan. Badge merah/oranye muncul di thumbnail slide sales yang bermasalah; temuan bisa ditandai wajar (tersimpan di `deck.dismissed`).
-
 - Di tabel angka tiap brand, bulan terbaru berada di baris paling atas (bar grafik tetap urut dari bulan awal ke akhir)
 - Admin: tombol Menu → **Rentang bulan** mengubah rentang yang langsung dipakai semua slide sales, ringkasan, dan export
-
 - Login admin memakai username (**Toni**), bukan email; Toni tidak muncul di daftar login sales
 - Tombol **Download** (PPTX) hanya untuk admin; tombol **Lihat Presentasi** untuk semua
-- Tema slide ada 8 model (**Skeuomorph**: kertas linen krem, header kulit cokelat dengan jahitan putus-putus, kartu timbul bertepi bevel, gelas berisi kuningan, font Georgia untuk judul; **Neumorph**: latar tosca lembut, kartu timbul dan gelas cekung dengan bayangan ganda, semua teks berwarna tosca, font Manrope; **Glass**: latar hijau gelap ke hitam, aksen oranye, kartu kaca blur, font Manrope tipis, mengikuti template "Glass Morph Pitch Deck"; **Morph**: latar gradasi ungu-biru, kartu kaca, bola 3D, font Montserrat, mengikuti template PowerPoint Morph); lainnya: **Morph**: latar gradasi ungu-biru, kartu kaca, bola 3D, font Montserrat, mengikuti template PowerPoint Morph): Langit (kaca + bola 3D), Korporat (header gelap, kartu tegas, kotak), Malam neon (kartu bulat, cincin), Editorial (garis tegas, lingkaran datar). Tema lama otomatis dipetakan ke 4 model ini
-
+- Tema slide ada 3 model: **Glass** (bawaan: latar hijau gelap ke hitam, aksen oranye, kartu kaca blur, bola 3D di latar, font Manrope tipis, mengikuti template "Glass Morph Pitch Deck"), **Skeuomorph** (kertas linen krem, header kulit cokelat dengan jahitan putus-putus, kartu timbul bertepi bevel, gelas berisi kuningan, font Georgia untuk judul), dan **Kain Sage** (kertas krem, header hijau sage dengan jahitan putus-putus, kartu bertepi garis putus-putus, font Georgia untuk judul). Nama tema lama otomatis menjadi Glass
 - Login: satu daftar nama. **Toni (Admin)** (merah) di paling atas, lalu semua sales; password dicek sesuai pilihan
 - **Canvasing**: satu atau beberapa slide otomatis sebelum Penutup (4 kartu per halaman). Sales dan admin mengisi form (nama kontraktor/konsumen, produk yang ditawarkan, catatan maks. 250 karakter, foto). Foto diperkecil otomatis. Sales hanya bisa mengubah/menghapus entri sendiri, admin semuanya. Data di tabel `lp_canvas` (fungsi `lp_canvas_list/save/delete` untuk sales)
 
@@ -66,27 +63,34 @@ Buka `index.html` lewat server statis apa pun, misalnya:
 python3 -m http.server 8000
 ```
 
-lalu buka http://localhost:8000. Membuka file langsung dengan `file://` tidak cukup, karena `app.jsx` dimuat lewat permintaan HTTP.
+lalu buka http://localhost:8000. Jangan membuka file langsung dengan `file://`; gunakan server statis.
 
-React, Tailwind, dan Babel dimuat dari CDN, jadi perlu koneksi internet.
+React, Tailwind, dan font Google dimuat dari internet, jadi perlu koneksi internet.
 
 ## Struktur
 
 | File | Isi |
 | --- | --- |
 | `index.html` | Halaman dan pemuatan pustaka |
-| `app.jsx` | Seluruh komponen React |
+| `app.jsx` | Sumber seluruh komponen React |
+| `app.js` | Hasil kompilasi `app.jsx` yang dimuat `index.html` (buat ulang setelah mengubah `app.jsx`) |
+| `pptx-export.js` | Export PPTX |
 | `styles.css` | Tema aplikasi dan gaya dasar |
+| `fonts/` | Font yang disematkan ke file PPTX |
+| `logos/` | Logo brand (varian terang `-d` dan gelap `-l`) |
+| `photos/` | Foto sales |
+| `logo.png`, `login-bg.jpg`, `favicon.png` | Logo perusahaan, latar login, ikon |
 
 ## Menambah tema slide
 
-Tambahkan satu entri di `SLIDE_THEMES` pada `app.jsx` dengan kunci warna yang sama seperti tema lain (`paper`, `header`, `bars`, `target`, dan seterusnya). Tema otomatis muncul di pemilih.
+Tambahkan satu entri di `SLIDE_THEMES` pada `app.jsx` dengan kunci warna yang sama seperti tema lain (`paper`, `header`, `bars`, `target`, dan seterusnya). Tema otomatis muncul di pemilih, tetapi daftarkan juga kuncinya di fungsi `themeKey` (sekarang hanya mengenali `skeuo` dan `sage`; kunci lain dianggap Glass). Setelah itu buat ulang `app.js`.
 
 ## Database
 
 Isi deck disimpan sebagai satu baris JSON di tabel `public.lp_deck` (id `utama`) pada Supabase. Aplikasi membaca saat dibuka dan menyimpan otomatis sekitar 1 detik setelah perubahan. Tabel hanya bisa diakses admin yang login; sales lewat fungsi database yang memeriksa password. Jika koneksi gagal, aplikasi menampilkan peringatan dan tidak menimpa data di database.
 
 ## Catatan performa
+
 Halaman memuat `app.js` (hasil kompilasi `app.jsx`, sudah diperkecil) sehingga tidak perlu Babel di browser.
 `app.jsx` tetap menjadi sumber; setelah mengubahnya, buat ulang `app.js` dengan esbuild
 (`esbuild app.jsx --outfile=app.js --minify --target=es2019 --format=iife --loader:.jsx=jsx`).
@@ -98,7 +102,7 @@ Persentase capaian (0–100%) diwarnai gradasi merah, oranye, hijau; tiap besara
 Target sebuah brand pada satu bulan hanya dihitung dan ditampilkan jika omzet bulan itu sudah diisi. Omzet kosong berarti perhitungan belum selesai (target diabaikan, meski terisi). Omzet yang diisi 0 tetap dihitung (capaian 0%).
 
 ## Logo brand
-Logo brand ada di folder `logos/` dan dipetakan per nama brand (tanpa spasi/huruf besar-kecil) lewat `BRAND_LOGOS` di `app.jsx`. Logo tampil di kiri atas kartu brand (tinggi maks 40px, lebar maks 45%), nama brand tetap rata kanan. Brand tanpa logo tampil seperti biasa. Saat ini: DEKKSON, BELLEZZA, SOLID. Setelah mengubah `app.jsx`, buat ulang `app.js`.
+Logo brand ada di folder `logos/` dan dipetakan per nama brand (tanpa spasi/huruf besar-kecil) lewat `BRAND_LOGOS` di `app.jsx`. Logo tampil di kiri atas kartu brand (tinggi maks 40px, lebar maks 45%), nama brand tetap rata kanan. Brand tanpa logo tampil seperti biasa. Saat ini: DEKKSON, BELLEZZA, SOLID, HEMMEN, SMCO, RINOKS. Setelah mengubah `app.jsx`, buat ulang `app.js`.
 
 ### Menu admin: Logo brand
 Menu > Logo brand: pilih nama brand (diambil dari semua slide sales), upload gambar (dipangkas dari ruang putih dan diperkecil otomatis di browser), lalu disimpan di data deck (`logos`). Logo kustom menggantikan logo bawaan di folder `logos/`; "Hapus logo" menghapus yang kustom. Saklar "Tampilkan logo" berlaku untuk semua kartu: brand yang punya logo menampilkan logo saja di tengah kartu (nama disembunyikan), brand tanpa logo menampilkan nama.
