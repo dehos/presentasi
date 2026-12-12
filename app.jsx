@@ -1556,23 +1556,41 @@ function findingsOf(deck) {
   }));
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
 }
-function summaryTextOf(deck, open) {
-  const keys = monthsOf(deck), prog = progressOf(deck).map((p) => ({ ...p, pct: p.cells ? Math.round((p.om / p.cells) * 100) : 0 }));
-  const lines = [`Periode ${rangeText(deck)}: ${deck.sales.length} sales.`];
-  if (prog.length) {
-    const complete = prog.filter((p) => p.cells && p.om === p.cells).length, avg = Math.round(prog.reduce((a, p) => a + p.pct, 0) / prog.length);
-    lines.push(`${complete} dari ${prog.length} sales sudah mengisi omzet lengkap; rata-rata progres pengisian ${avg}%.`);
-    const lack = prog.filter((p) => p.pct < 100).sort((a, b) => a.pct - b.pct);
-    if (lack.length) lines.push('Belum lengkap: ' + lack.slice(0, 6).map((p) => `${p.s.name || 'Tanpa nama'} (${p.pct}%)`).join(', ') + (lack.length > 6 ? ` dan ${lack.length - 6} lainnya.` : '.'));
+/* Rangkuman pengisian per sales: siapa yang sudah / belum mengisi, dan kalau belum: brand apa di bulan apa. Sel yang sengaja dihapus (skip) tidak dihitung. */
+function fillReportOf(deck) {
+  const keys = monthsOf(deck), cy = parseKey(keys[0]).y !== parseKey(keys[keys.length - 1]).y;
+  const ml = (k) => BULAN_PENDEK[parseKey(k).m] + (cy ? ' ' + String(parseKey(k).y).slice(2) : '');
+  const monthsTxt = (ms) => (ms.length === keys.length ? 'semua bulan' : ms.map(ml).join(', '));
+  const rows = deck.sales.map((s) => {
+    let cells = 0, om = 0, tg = 0;
+    const noTotal = [], noTarget = [];
+    s.brands.forEach((b) => {
+      const mt = [], mg = [];
+      keys.forEach((k) => {
+        const c = cellOf(s, k, b.id); if (c.skip) return;
+        cells++;
+        if (digits(c.total) !== '') om++; else mt.push(k);
+        if (digits(c.target) !== '') tg++; else mg.push(k);
+      });
+      const nm = b.name || 'Brand';
+      if (mt.length) noTotal.push(`${nm} (${monthsTxt(mt)})`);
+      if (mg.length) noTarget.push(`${nm} (${monthsTxt(mg)})`);
+    });
+    return { s, name: s.name || 'Tanpa nama', cells, om, tg, noTotal, noTarget, full: !noTotal.length && !noTarget.length };
+  });
+  const done = rows.filter((r) => r.full), lack = rows.filter((r) => !r.full);
+  const out = [{ lvl: 0, t: `Periode ${rangeText(deck)}: ${done.length} dari ${rows.length} sales sudah mengisi lengkap, ${lack.length} belum lengkap.` }];
+  if (done.length) out.push({ lvl: 0, t: `Sudah lengkap (${done.length}): ${done.map((r) => r.name).join(', ')}.` });
+  if (lack.length) {
+    out.push({ lvl: 0, t: `Belum lengkap (${lack.length}):` });
+    lack.forEach((r) => {
+      if (r.om === 0 && r.tg === 0) { out.push({ lvl: 1, t: `${r.name}: belum mengisi sama sekali (omzet dan target, semua brand).` }); return; }
+      out.push({ lvl: 1, t: `${r.name}: omzet terisi ${r.om} dari ${r.cells}, target terisi ${r.tg} dari ${r.cells}.` });
+      if (r.noTotal.length) out.push({ lvl: 2, t: `Omzet belum diisi: ${r.noTotal.join('; ')}.` });
+      if (r.noTarget.length) out.push({ lvl: 2, t: `Target belum diisi: ${r.noTarget.join('; ')}.` });
+    });
   }
-  const sums = deck.sales.map((s) => ({ s, S: summaryOf(s, keys) })).filter((x) => x.S.any);
-  const T = sums.reduce((a, x) => a + x.S.total, 0), G = sums.reduce((a, x) => a + x.S.target, 0);
-  if (sums.length) lines.push(G ? `Total penjualan ${fmtCompact(T)} dari target ${fmtCompact(G)}, capaian ${Math.round((T / G) * 100)}%.` : `Total penjualan ${fmtCompact(T)} (target belum diisi).`);
-  const ranked = sums.filter((x) => x.S.pct != null).sort((a, b) => b.S.pct - a.S.pct);
-  if (ranked.length > 1) lines.push(`Capaian tertinggi: ${ranked[0].s.name} (${Math.round(ranked[0].S.pct)}%); terendah: ${ranked[ranked.length - 1].s.name} (${Math.round(ranked[ranked.length - 1].S.pct)}%).`);
-  const hi = open.filter((f) => f.level === 'high').length, md = open.length - hi;
-  lines.push(open.length ? `${hi} temuan perlu dicek dan ${md} perlu perhatian.` : 'Tidak ada input yang tampak tidak wajar.');
-  return lines;
+  return out;
 }
 function InsightModal({ deck, findings, dismissed, onOpen, onToggle, onClose }) {
   useEffect(() => {
@@ -1585,9 +1603,9 @@ function InsightModal({ deck, findings, dismissed, onOpen, onToggle, onClose }) 
   const open = findings.filter((f) => !dismissed.includes(f.key)), done = findings.filter((f) => dismissed.includes(f.key));
   const hi = open.filter((f) => f.level === 'high'), md = open.filter((f) => f.level === 'md');
   const list = flt === 'high' ? hi : flt === 'md' ? md : flt === 'done' ? done : open;
-  const lines = summaryTextOf(deck, open);
+  const report = fillReportOf(deck);
   const prog = progressOf(deck).map((p) => ({ ...p, pct: p.cells ? p.om / p.cells : 0 })).sort((a, b) => a.pct - b.pct);
-  const copy = () => { const t = lines.join('\n'); try { navigator.clipboard.writeText(t).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }, () => {}); } catch (e) {} };
+  const copy = () => { const t = report.map((l) => (l.lvl === 1 ? '- ' : l.lvl === 2 ? '    ' : '') + l.t).join('\n'); try { navigator.clipboard.writeText(t).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }, () => {}); } catch (e) {} };
   const chips = [['all', 'Semua', open.length], ['high', 'Perlu dicek', hi.length], ['md', 'Perhatian', md.length], ['done', 'Sudah dicek', done.length]];
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -1597,8 +1615,8 @@ function InsightModal({ deck, findings, dismissed, onOpen, onToggle, onClose }) 
           <button type="button" className="btn" onClick={onClose} autoFocus>Tutup</button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <div className="flex items-center justify-between gap-2"><h3 className="head m-0 text-sm font-semibold">Rangkuman</h3><button type="button" className="btn !px-3 !py-1 text-xs" onClick={copy}>{copied ? 'Tersalin' : 'Salin teks'}</button></div>
-          <ul className="mb-0 mt-2 grid list-none gap-1.5 rounded-xl bg-[var(--soft)] p-3 text-sm">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          <div className="flex items-center justify-between gap-2"><h3 className="head m-0 text-sm font-semibold">Rangkuman pengisian</h3><button type="button" className="btn !px-3 !py-1 text-xs" onClick={copy}>{copied ? 'Tersalin' : 'Salin teks'}</button></div>
+          <div className="mb-0 mt-2 grid gap-1 rounded-xl bg-[var(--soft)] p-3 text-sm">{report.map((l, i) => <div key={i} className={'break-words ' + (l.lvl === 1 ? 'font-semibold' : l.lvl === 2 ? 'text-xs text-[var(--muted)]' : '')} style={{ paddingLeft: l.lvl * 14 }}>{l.t}</div>)}</div>
 
           <h3 className="head mb-2 mt-5 text-sm font-semibold">Progres pengisian per sales</h3>
           <div className="grid gap-2 sm:grid-cols-2">{prog.map(({ s, cells, om }) => <div key={s.id} className="rounded-xl border border-[var(--line)] bg-white p-2.5"><Bar label={s.name || 'Tanpa nama'} n={om} of={cells} /></div>)}</div>
