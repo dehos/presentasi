@@ -735,7 +735,11 @@ function CombinedSummary({ sales, keys, T, sem }) {
         ))}
       </div>
       <div style={{ fontSize: 18, lineHeight: 1.4 }}>{lines.map((l, i) => <div key={i} style={{ marginBottom: 4 }}>{l}</div>)}</div>
-      {S.ranked.length > 0 && <SumList T={T} sem={sem} mk="sum-best" title="Capaian per brand" rows={S.ranked} />}
+      {S.ranked.length > 0 && <SumList T={T} sem={sem} mk="sum-best" title="Capaian per brand" rows={S.ranked} showTarget />}
+      {S.ranked.length > 0 && (() => {
+        const cy = parseKey(keys[0]).y !== parseKey(keys[keys.length - 1]).y, sh = (k) => BULAN_PENDEK[parseKey(k).m] + (cy ? ' ' + String(parseKey(k).y).slice(2) : '');
+        return <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.35, color: T.muted }}>Capaian bersifat kumulatif: total penjualan ÷ total target seluruh bulan ({sh(keys[0])}–{sh(keys[keys.length - 1])}), bukan rata-rata per bulan.</div>;
+      })()}
     </div>
   );
 }
