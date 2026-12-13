@@ -678,14 +678,24 @@ function summaryLines(S) {
   }
   return lines;
 }
-function SumList({ T, sem, title, rows, mk }) {
+function SumList({ T, sem, title, rows, mk, showTarget }) {
+  const numCell = { color: T.muted, whiteSpace: 'nowrap', fontSize: 17, width: 76, flex: 'none', textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
   return (
     <div data-m={mk} style={{ marginTop: 6 }}>
       <div style={{ fontSize: 15, color: T.muted, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 4 }}>{title}</div>
+      {showTarget && (
+        <div style={{ display: 'flex', gap: 12, fontSize: 13, color: T.muted, marginBottom: 2 }}>
+          <span style={{ flex: 1 }} />
+          <span style={{ width: 76, flex: 'none', textAlign: 'right' }}>Total</span>
+          <span style={{ width: 76, flex: 'none', textAlign: 'right' }}>Target</span>
+          <span style={{ width: 70, flex: 'none', textAlign: 'right' }}>Capaian</span>
+        </div>
+      )}
       {rows.map((b, i) => (
         <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12, height: 28, fontSize: 18, borderTop: i ? `1px solid ${T.grid}` : 'none' }}>
           <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: T.nw || 600 }}>{b.name}</span>
-          <span style={{ color: T.muted, whiteSpace: 'nowrap', fontSize: 17, width: 76, flex: 'none', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtCompact(b.total)}</span>
+          <span style={numCell}>{fmtCompact(b.total)}</span>
+          {showTarget && <span style={numCell}>{fmtCompact(b.target)}</span>}
           <span style={{ width: 70, flex: 'none' }}><PctBar small v={b.pct} sem={sem} muted={T.muted} /></span>
         </div>
       ))}
@@ -786,7 +796,12 @@ function SummarySlide({ sales, deck, n, total, pick }) {
             ))}
           </div>
           <div style={{ fontSize: 19, lineHeight: 1.4 }}>{(S.any ? lines.slice(1) : lines).map((l, i) => <div key={i} style={{ marginBottom: 4 }}>{l}</div>)}</div>
-          {best.length > 0 && <SumList T={T} sem={sem} mk="sum-best" title="Capaian tertinggi" rows={best} />}
+          {S.ranked.length > 0 && <SumList T={T} sem={sem} mk="sum-best" title="Capaian per brand" rows={S.ranked} showTarget />}
+          {S.ranked.length > 0 && (
+            <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.35, color: T.muted }}>
+              Capaian bersifat kumulatif: total penjualan ÷ total target seluruh bulan ({short(keys[0])}–{short(keys[keys.length - 1])}), bukan rata-rata per bulan.
+            </div>
+          )}
         </div>
       </div>
 
