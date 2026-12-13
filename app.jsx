@@ -221,6 +221,21 @@ async function loadActivity(tok) {
   if (!r.ok) throw new Error('act ' + r.status);
   return r.json();
 }
+/* Akses sales: admin bisa menghentikan akses masuk per sales (tabel lp_sales_blokir; ditegakkan di server lewat lp_sales_ok) */
+const blokKey = (name) => String(name || '').trim().toLowerCase();
+const salesStatus = (name, pass) => rpc('lp_sales_status', { p_name: name, p_pass: pass }).catch(() => 'ok');
+async function loadBlocked(tok) {
+  const r = await fetch(SB_BASE + '/rest/v1/lp_sales_blokir?select=nama', { headers: sbHead(tok) });
+  if (!r.ok) throw new Error('blk ' + r.status);
+  return (await r.json()).map((x) => x.nama);
+}
+async function setBlocked(tok, name, on) {
+  const r = on
+    ? await fetch(SB_BASE + '/rest/v1/lp_sales_blokir?on_conflict=nama', { method: 'POST', headers: { ...sbHead(tok), Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ nama: blokKey(name) }) })
+    : await fetch(SB_BASE + '/rest/v1/lp_sales_blokir?nama=eq.' + encodeURIComponent(blokKey(name)), { method: 'DELETE', headers: sbHead(tok) });
+  if (!r.ok) throw new Error('blk ' + r.status);
+}
+const BLOK_MSG = 'Akses kamu dihentikan oleh admin. Hubungi admin.';
 
 const tokenToSession = (j, email) => ({ role: 'admin', email: email || (j.user && j.user.email) || '', access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
 /* Admin masuk dengan username (mis. Toni); Supabase Auth tetap memakai email di belakang layar */
@@ -1646,6 +1661,70 @@ function InsightModal({ deck, findings, dismissed, onOpen, onToggle, onClose }) 
   );
 }
 
+/* Akses sales: admin menghentikan atau mengaktifkan kembali akses masuk tiap sales. Ditegakkan di database (lp_sales_ok), bukan hanya di tampilan. */
+function AccessModal({ deck, getToken, ask, notify, onClose }) {
+  const [blocked, setBlockedList] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = () => { setErr(''); getToken().then(loadBlocked).then(setBlockedList).catch(() => setErr('Daftar akses belum bisa dimuat.')); };
+  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [onClose]);
+  const names = deck.sales.map((x) => x.name).filter((n) => n && n.trim() && !ADMIN_USERS[adminKey(n)]);
+  const isBlk = (n) => (blocked || []).includes(blokKey(n));
+  const orphans = (blocked || []).filter((k) => !names.some((n) => blokKey(n) === k));
+  const apply = async (name, on) => {
+    setBusy(blokKey(name)); setErr('');
+    try {
+      await setBlocked(await getToken(), name, on);
+      setBlockedList((b) => (on ? [...(b || []).filter((k) => k !== blokKey(name)), blokKey(name)] : (b || []).filter((k) => k !== blokKey(name))));
+      notify(on ? `Akses ${name} dihentikan` : `Akses ${name} diaktifkan kembali`);
+    } catch (e) { setErr('Gagal mengubah akses. Coba lagi.'); }
+    setBusy('');
+  };
+  const toggle = (name) => {
+    if (isBlk(name)) { apply(name, false); return; }
+    ask({
+      title: `Hentikan akses ${name}?`,
+      body: `${name} tidak bisa masuk lagi, dan yang sedang masuk akan keluar otomatis dalam sekitar 30 detik atau saat aplikasinya dibuka kembali. Data slide tetap tersimpan. Akses bisa diaktifkan kembali kapan saja.`,
+      confirm: 'Ya, hentikan', onConfirm: () => apply(name, true),
+    });
+  };
+  const row = (name, key, note) => {
+    const off = isBlk(name);
+    return (
+      <li key={key} className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-white px-3 py-2">
+        <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+        {note && <span className="text-xs text-[var(--muted)]">{note}</span>}
+        <span className={'rounded-full px-2 py-0.5 text-[11px] font-semibold ' + (off ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800')}>{off ? 'Dihentikan' : 'Aktif'}</span>
+        <button type="button" className={'btn px-3 py-1 text-xs' + (off ? '' : ' btn-danger')} disabled={blocked == null || busy === blokKey(name)} onClick={() => toggle(name)}>{off ? 'Aktifkan' : 'Hentikan akses'}</button>
+      </li>
+    );
+  };
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Akses sales" className="flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl bg-white shadow-xl ring-1 ring-black/5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3">
+          <div><h2 className="head m-0 text-base font-semibold">Akses sales</h2><p className="m-0 text-xs text-[var(--muted)]">Sales yang dihentikan tidak bisa masuk. Datanya tetap tersimpan.</p></div>
+          <button type="button" className="btn" onClick={onClose} autoFocus>Selesai</button>
+        </div>
+        <div className="overflow-y-auto p-4">
+          {err && <div role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+          {!blocked && !err && <div className="text-sm text-[var(--muted)]">Memuat…</div>}
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {names.map((n, i) => row(n, 'n' + i))}
+            {orphans.map((k) => row(k, 'o' + k, 'tidak ada di daftar sales'))}
+          </ul>
+          {names.length === 0 && blocked && <div className="text-sm text-[var(--muted)]">Belum ada sales.</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* Atur urutan sales: tombol naik/turun atau seret. Hanya mengubah urutan data; Morph tidak terpengaruh karena dicocokkan per elemen, bukan per posisi slide. */
 function OrderModal({ deck, onReorder, onClose }) {
   const [drag, setDrag] = useState(null);
@@ -2028,6 +2107,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
   const [showAct, setShowAct] = useState(false);
   const [showInsight, setShowInsight] = useState(false);
   const [showOrder, setShowOrder] = useState(false);
+  const [showAccess, setShowAccess] = useState(false);
   const [showRange, setShowRange] = useState(false);
   const [showLogo, setShowLogo] = useState(false);
   const [showPhoto, setShowPhoto] = useState(false);
@@ -2093,10 +2173,10 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
     : (() => {
         const me = mineOf(deckRef.current), snap = JSON.stringify(me || null);
         if (!me) return Promise.reject(new Error('save'));
-        return salesSave(session.name, session.pass, me).then((ok) => { if (!ok) throw new Error('save'); lastOwn.current = snap; });
+        return salesSave(session.name, session.pass, me).then(async (ok) => { if (!ok) { if ((await salesStatus(session.name, session.pass)) === 'blokir') throw new Error('blokir'); throw new Error('save'); } lastOwn.current = snap; });
       })())
     .then(() => { clearTimeout(retryTimer.current); lastFail.current = false; setSync('tersimpan'); if (manual) notify('Tersimpan di database'); })
-    .catch((err) => { if (err && err.message === 'auth') { onLogout('Sesi habis. Masuk lagi.'); return; } setSync('gagal'); if (manual || !lastFail.current) notify('Gagal menyimpan ke database. Mencoba lagi otomatis.', 'err'); lastFail.current = true; clearTimeout(retryTimer.current); retryTimer.current = setTimeout(() => doSave(false), 6000); });
+    .catch((err) => { if (err && err.message === 'blokir') { onLogout(BLOK_MSG); return; } if (err && err.message === 'auth') { onLogout('Sesi habis. Masuk lagi.'); return; } setSync('gagal'); if (manual || !lastFail.current) notify('Gagal menyimpan ke database. Mencoba lagi otomatis.', 'err'); lastFail.current = true; clearTimeout(retryTimer.current); retryTimer.current = setTimeout(() => doSave(false), 6000); });
   const syncRef = useRef(sync); syncRef.current = sync;
   useEffect(() => {
     const h = (e) => { if (syncRef.current === 'gagal' || syncRef.current === 'menyimpan') { e.preventDefault(); e.returnValue = ''; } };
@@ -2125,7 +2205,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
   useEffect(() => {
     if (isAdmin) return;
     const pull = () => salesLogin(session.name, session.pass).then((remote) => {
-      if (!remote) { onLogout('Sesi berakhir. Masuk lagi.'); return; }
+      if (!remote) { salesStatus(session.name, session.pass).then((s) => onLogout(s === 'blokir' ? BLOK_MSG : 'Sesi berakhir. Masuk lagi.')); return; }
       const m = migrate(remote); if (!m) return;
       setDeckRaw((d) => { const mine = mineOf(d); return { ...m, sales: m.sales.map((x) => (mine && x.id === mine.id ? mine : x)) }; });
     }).catch(() => {});
@@ -2353,6 +2433,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
             <MenuItem title="Foto sales" hint="Upload foto per sales, tampil/sembunyikan" onClick={() => setShowPhoto(true)} />
             <MenuItem title="Logo brand" hint="Upload logo per brand, tampil/sembunyikan logo dan nama" onClick={() => setShowLogo(true)} />
             <MenuItem title="Atur urutan sales" hint="Ubah urutan slide sales dengan seret atau panah" onClick={() => setShowOrder(true)} />
+            <MenuItem title="Akses sales" hint="Hentikan atau aktifkan kembali akses masuk tiap sales" onClick={() => setShowAccess(true)} />
             <MenuItem title="Peringatan dan rangkuman" hint={openFind.length ? `${openFind.length} input perlu dicek · rangkuman dan progres pengisian` : 'Rangkuman teks, progres pengisian, cek input tidak wajar'} onClick={() => setShowInsight(true)} />
             <MenuItem title="Riwayat dan progres" hint="Siapa yang masuk, apa yang diedit, dan progres omzet/target" onClick={() => setShowAct(true)} />
           </Menu>}
@@ -2408,6 +2489,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
       </div>
 
       {presenting && <Present items={items} deck={deck} index={safeIdx} setIndex={setIdx} onExit={() => setPresenting(false)} api={api} />}
+      {showAccess && <AccessModal deck={deck} getToken={getToken} ask={ask} notify={notify} onClose={() => setShowAccess(false)} />}
       {dlg && <ConfirmDialog dlg={dlg} onClose={() => setDlg(null)} />}
       {exporting && (
         <div role="alertdialog" aria-modal="true" aria-label="Menyiapkan PPTX" className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/40 p-4">
@@ -2465,7 +2547,7 @@ function LoginScreen({ onLogin, notice, notify }) {
         onLogin(sess, null);
       } else {
         const d = await salesLogin(name, pass.trim());
-        if (!d) throw new Error('Password salah');
+        if (!d) throw new Error((await salesStatus(name, pass.trim())) === 'blokir' ? BLOK_MSG : 'Password salah');
         salesLog(name, pass.trim(), 'masuk');
         onLogin({ role: 'sales', name, pass: pass.trim() }, d);
       }
@@ -2513,7 +2595,7 @@ function App() {
     const st = readSession();
     (async () => {
       try {
-        if (st && st.role === 'sales') { const d = await salesLogin(st.name, st.pass); if (d) { sessRef.current = st; setInitialDeck(d); setSess(st); } else writeSession(null); }
+        if (st && st.role === 'sales') { const d = await salesLogin(st.name, st.pass); if (d) { sessRef.current = st; setInitialDeck(d); setSess(st); } else { writeSession(null); if ((await salesStatus(st.name, st.pass)) === 'blokir') setNotice(BLOK_MSG); } }
         else if (st && st.role === 'admin') { let x = st; if (x.exp - Date.now() < 60000) x = await adminRefresh(x); writeSession(x); sessRef.current = x; setSess(x); }
       } catch (e) { writeSession(null); }
       setBoot(false);
