@@ -236,6 +236,8 @@ async function setBlocked(tok, name, on) {
   if (!r.ok) throw new Error('blk ' + r.status);
 }
 const BLOK_MSG = 'Akses kamu dihentikan oleh admin. Hubungi admin.';
+/* Tampilan publik tanpa login (hanya baca): fungsi database lp_deck_publik, tanpa canvasing dan catatan sales */
+const deckPublik = () => rpc('lp_deck_publik');
 
 const tokenToSession = (j, email) => ({ role: 'admin', email: email || (j.user && j.user.email) || '', access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
 /* Admin masuk dengan username (mis. Toni); Supabase Auth tetap memakai email di belakang layar */
@@ -2518,6 +2520,70 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
 const tintOf = (i) => ({ background: i % 2 ? '#f1f2f5' : '#ffffff', borderColor: '#e1e4ea', boxShadow: '0 1px 2px rgba(16,24,40,.06)' });
 
 /* Latar belakang polos (tanpa bola) */
+/* Tampilan publik: siapa saja bisa melihat slide dan presentasi tanpa login, tanpa bisa mengubah apa pun. Canvasing dan catatan sales tidak ditampilkan. */
+function PublicView({ onLogin }) {
+  const [deck, setDeck] = useState(null);
+  const [err, setErr] = useState('');
+  const [idx, setIdx] = useState(0);
+  const [presenting, setPresenting] = useState(false);
+  const lastLoad = useRef(0);
+  const load = () => {
+    setErr('');
+    deckPublik().then((d) => { const m = migrate(d); if (!m) throw new Error('kosong'); lastLoad.current = Date.now(); setDeck(m); })
+      .catch(() => setErr('Presentasi belum bisa dimuat. Periksa koneksi lalu coba lagi.'));
+  };
+  useEffect(() => {
+    load();
+    const onVis = () => { if (document.visibilityState === 'visible' && Date.now() - lastLoad.current > 60000) load(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+  if (!deck) return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-[var(--muted)]" role="status">
+      {err ? <><div role="alert" className="rounded-lg bg-red-50 px-3 py-2 font-medium text-red-700">{err}</div><button type="button" className="btn" onClick={load}>Coba lagi</button></> : <span>Memuat…</span>}
+      <button type="button" className="text-xs underline" onClick={onLogin}>Login</button>
+    </div>
+  );
+  const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), { kind: 'closing', key: 'closing' }];
+  const safeIdx = Math.min(idx, items.length - 1), cur = items[safeIdx], api = {};
+  return (
+    <div className="flex flex-col gap-3 min-h-full lg:h-full">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <img src={LOGO_SRC} alt="" width="38" height="27" className="h-[27px] w-[38px] shrink-0 object-contain" />
+          <h1 className="head m-0 whitespace-nowrap text-lg font-bold">Presentasi Dhouse</h1>
+        </div>
+        <button type="button" onClick={() => setPresenting(true)} className="btn btn-primary" title="Lihat presentasi">
+          <PlayIcon /><span>Lihat Presentasi</span>
+        </button>
+      </header>
+      <div className="flex flex-col lg:flex-row gap-3 flex-1 min-h-0">
+        <div className="relative min-w-0 shrink-0 lg:w-44">
+          <nav aria-label="Daftar slide" className="flex gap-2 overflow-x-auto pb-2 lg:absolute lg:inset-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0">
+            {items.map((it, i) => (
+              <button key={it.key} type="button" onClick={() => setIdx(i)} aria-current={i === safeIdx}
+                className={'relative shrink-0 w-36 lg:w-full text-left rounded-md p-1 border-2 ' + (i === safeIdx ? 'border-[var(--accent)] bg-[var(--soft)]' : 'border-transparent hover:bg-[var(--soft)]')}>
+                <div className="aspect-video rounded-sm overflow-hidden border border-[var(--line)] pointer-events-none"><Fit><SlideView item={it} deck={deck} n={i + 1} total={items.length} ro api={api} /></Fit></div>
+                <div className="text-xs mt-1 truncate text-[var(--muted)]">{i + 1}. {labelOfItem(it)}</div>
+              </button>
+            ))}
+          </nav>
+        </div>
+        <main className="flex-1 min-w-0 flex flex-col gap-2">
+          <div className="w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-0 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2">
+            <Fit><SlideView item={cur} deck={deck} n={safeIdx + 1} total={items.length} ro api={api} /></Fit>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm">
+            <span className="text-[var(--muted)]">Ingin mengubah data? Login di sini.</span>
+            <button type="button" className="btn btn-primary" onClick={onLogin}>Login</button>
+          </div>
+        </main>
+      </div>
+      {presenting && <Present items={items} deck={deck} index={safeIdx} setIndex={setIdx} onExit={() => setPresenting(false)} api={api} />}
+    </div>
+  );
+}
+
 function Backdrop() {
   return (
     <div aria-hidden="true" className="backdrop">
@@ -2526,7 +2592,7 @@ function Backdrop() {
 }
 
 const ADMIN_PICK = '__admin__';
-function LoginScreen({ onLogin, notice, notify }) {
+function LoginScreen({ onLogin, notice, notify, onBack }) {
   const [names, setNames] = useState(null);
   const [name, setName] = useState('');
   const [pass, setPass] = useState('');
@@ -2575,6 +2641,7 @@ function LoginScreen({ onLogin, notice, notify }) {
         {err && <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{err}</div>}
         <button type="submit" disabled={busy} className="btn btn-primary btn-gloss w-full py-2.5 text-base font-semibold">{busy ? 'Masuk…' : 'Masuk'}</button>
       </form>
+      {onBack && <button type="button" onClick={onBack} className="text-sm font-medium text-white/90 underline underline-offset-2 hover:text-white">← Lihat presentasi tanpa login</button>}
       <p className="m-0 text-center text-xs text-white/85">Copyright by Toni 2026</p>
       </div>
     </div>
@@ -2587,6 +2654,8 @@ function App() {
   const [initialDeck, setInitialDeck] = useState(null);
   const [boot, setBoot] = useState(true);
   const [notice, setNotice] = useState('');
+  /* Pengunjung tanpa sesi melihat tampilan publik dulu; alamat berakhiran #login langsung membuka layar login */
+  const [showLogin, setShowLogin] = useState(() => { try { return /(^|[#&?\/])login\b/i.test(location.hash + location.search); } catch (e) { return false; } });
   const [toast, setToast] = useState(null);
   const sessRef = useRef(null);
   const notify = (msg, kind) => setToast({ id: Date.now() + Math.random(), msg, kind: kind || 'ok' });
@@ -2615,7 +2684,7 @@ function App() {
   const onLogout = (msg, ok) => {
     writeSession(null); sessRef.current = null;
     try { localStorage.removeItem('laporan-penjualan-v2'); } catch (e) {}
-    setNotice(typeof msg === 'string' ? msg : ''); setSess(null); setInitialDeck(null);
+    setNotice(typeof msg === 'string' ? msg : ''); setShowLogin(true); setSess(null); setInitialDeck(null);
     if (ok) notify(ok); else if (msg) notify(msg, 'err');
   };
   return (
@@ -2623,7 +2692,8 @@ function App() {
       <Backdrop />
       {boot ? <div className="flex min-h-[60vh] items-center justify-center text-sm text-[var(--muted)]" role="status">Memuat…</div>
         : sess ? <Editor key={sess.role + (sess.name || sess.email)} session={sess} getToken={getToken} initialDeck={initialDeck} onLogout={onLogout} notify={notify} />
-        : <LoginScreen onLogin={onLogin} notice={notice} notify={notify} />}
+        : (showLogin || notice) ? <LoginScreen onLogin={onLogin} notice={notice} notify={notify} onBack={() => { setNotice(''); setShowLogin(false); }} />
+        : <PublicView onLogin={() => setShowLogin(true)} />}
       <Toast toast={toast} />
     </>
   );
