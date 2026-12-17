@@ -841,6 +841,60 @@ function SummarySlide({ sales, deck, n, total, pick }) {
   );
 }
 
+/* ===== Capaian semua sales (tepat setelah sampul): foto sales di atas kartu kaca transparan, 30% bagian bawah foto masuk ke belakang kartu.
+   Persen = total penjualan ÷ total target seluruh bulan, hanya dari brand yang punya target (omzet dan target sama-sama terisi). ===== */
+function targetPctOf(sales, keys) {
+  let t = 0, g = 0;
+  sales.brands.forEach((b) => keys.forEach((k) => { const c = cellOf(sales, k, b.id), tv = toNum(c.total), gv = toNum(c.target); if (tv != null && gv) { t += tv; g += gv; } }));
+  return g ? (t / g) * 100 : null;
+}
+function OverviewSlide({ deck, n, total }) {
+  const T = themeOf(deck), sem = semOf(T), keys = monthsOf(deck), list = deck.sales;
+  const len = Math.max(1, list.length), cols = len <= 6 ? len : len <= 12 ? Math.ceil(len / 2) : 6, rows = Math.ceil(len / cols);
+  const gapX = 16, gapY = 18, areaTop = 112, areaH = 530;
+  const cw = (W - 96 - gapX * (cols - 1)) / cols;
+  const bodyH = rows === 1 ? 158 : rows === 2 ? 126 : 96;
+  const ph = Math.max(48, Math.min(250, (areaH - gapY * (rows - 1)) / rows - 10 - bodyH, cw * 1.05));
+  const rowH = ph + 10 + bodyH, blockH = rowH * rows + gapY * (rows - 1);
+  const nameFs = rows === 1 ? 26 : rows === 2 ? 22 : 18, pctFs = rows === 1 ? 60 : rows === 2 ? 44 : 34;
+  const sink = Math.round(ph * 0.3), cardTop = Math.round(ph * 0.7), d = Math.round(ph * 0.62);
+  return (
+    <div data-m="bg" style={{ width: W, height: H, background: T.bgImage || T.paper, color: T.ink, fontFamily: T.font || "'Inter', system-ui, sans-serif", position: 'relative', overflow: 'hidden', isolation: 'isolate' }}>
+      <Deco T={T} kind="sales" seed="overview" />
+      <div style={{ height: 100, position: 'relative', zIndex: 0, color: T.headerFg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', gap: 32 }}>
+        <div data-m="hdr" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 100, boxSizing: 'border-box', background: T.header, borderBottom: T.hdrLine, zIndex: -1 }} />
+        <LogoMark h={54} style={{ flex: 'none' }} />
+        <div data-m="title" data-mt="l" style={{ flex: 1, minWidth: 0, fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: 54, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>Capaian Sales</div>
+        <div data-m="sub" data-mt="r" style={{ width: 520, flex: 'none', textAlign: 'right', fontSize: 22, color: T.headerSub }}>{`Akumulasi ${shortRange(deck)} · brand bertarget`}</div>
+      </div>
+      <div style={{ position: 'absolute', left: 48, right: 48, top: Math.round(areaTop + (areaH - blockH) / 2), display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: Math.round(rowH), columnGap: gapX, rowGap: gapY }}>
+        {list.map((s, i) => {
+          const pct = targetPctOf(s, keys), photo = photoOf(s, deck), c = pct == null ? T.muted : pcol(pct, sem);
+          return (
+            <div key={s.id} style={{ position: 'relative', minWidth: 0 }}>
+              <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.round(ph), display: 'flex', justifyContent: 'center', alignItems: 'flex-end', zIndex: 1 }}>
+                {photo
+                  ? <img src={photo} alt={s.name} style={{ height: Math.round(ph), width: 'auto', maxWidth: '100%', display: 'block', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }} />
+                  : <div style={{ width: d, height: d, marginBottom: Math.round(ph * 0.1), boxSizing: 'border-box', borderRadius: '50%', border: `2px solid ${T.axis}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: T.headFont || headFont, fontWeight: T.hw || 700, fontSize: Math.round(d * 0.45), color: T.muted }}>{(s.name || '?').trim().charAt(0).toUpperCase() || '?'}</div>}
+              </div>
+              <div data-m={`card-${i}`} style={{ ...GLASS, ...blurOf(T), position: 'absolute', left: 0, right: 0, top: cardTop, bottom: 0, zIndex: 2, boxSizing: 'border-box', background: sem.card, border: T.cardBorder || `1px solid ${T.grid}`, ...(T.cardTop ? { borderTop: T.cardTop } : {}), borderRadius: T.cardR, padding: `${sink + 10}px 12px 12px`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minWidth: 0 }}>
+                <div style={{ width: '100%', fontFamily: T.headFont || headFont, fontWeight: T.nw || 600, fontSize: nameFs, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name || 'Nama sales'}</div>
+                <div style={{ fontFamily: T.headFont || headFont, fontWeight: 800, fontSize: pctFs, lineHeight: 1.05, letterSpacing: '-0.02em', color: c, margin: '4px 0' }}>{pct == null ? '–' : Math.round(pct) + '%'}</div>
+                {rows <= 2 && <div style={{ fontSize: rows === 1 ? 15 : 12, lineHeight: 1.2, color: T.muted }}>{pct == null ? 'Belum ada target' : 'Capaian target'}</div>}
+                {rows <= 2 && pct != null && <div style={{ width: '82%', height: 6, marginTop: 8, borderRadius: 3, background: c + '2E', overflow: 'hidden' }}><div style={{ height: '100%', width: Math.max(4, Math.min(100, pct)) + '%', background: c, borderRadius: 3 }} /></div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div data-m="note" style={{ position: 'absolute', left: 48, right: 48, bottom: 22, display: 'flex', alignItems: 'center', gap: 16, fontSize: 18, color: T.muted, borderTop: `1px solid ${T.grid}`, paddingTop: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>Total penjualan ÷ total target seluruh bulan, hanya brand yang punya target.</div>
+        <span style={{ flex: 'none' }}>{n} / {total}</span>
+      </div>
+    </div>
+  );
+}
+
 /* ===== Canvasing: slide hasil kunjungan, 4 kartu per halaman ===== */
 const CANVAS_PER_PAGE = 4, CANVAS_MAX = 250, SLIDE_NOTE_MAX = 200;
 const BRANDS_PER_SLIDE = 5;
@@ -850,7 +904,7 @@ const salesPages = (s) => {
   if (s.brands.length <= 2) return pg.map((x) => ({ ...x, combined: true }));
   return [...pg, { kind: 'sales', summary: true, sales: s, key: s.id + '-sum', page: n, pages: n, brands: [] }];
 };
-const itemIndexOf = (deck, sid) => { let i = 1; for (const x of deck.sales) { if (x.id === sid) return i; i += salesPages(x).length; } return 1; };
+const itemIndexOf = (deck, sid) => { let i = 2; for (const x of deck.sales) { if (x.id === sid) return i; i += salesPages(x).length; } return 1; };
 const canvasPages = (list) => {
   const n = Math.max(1, Math.ceil(list.length / CANVAS_PER_PAGE));
   return Array.from({ length: n }, (_, p) => ({ kind: 'canvas', key: p ? 'canvas-' + p : 'canvas', page: p, pages: n, count: list.length, entries: list.slice(p * CANVAS_PER_PAGE, (p + 1) * CANVAS_PER_PAGE) }));
@@ -926,6 +980,7 @@ function SlideView({ item, deck, n, total, ro, api, pick }) {
   if (item.kind === 'notes') return <NotesSlide item={item} deck={deck} n={n} total={total} />;
   if (item.kind === 'canvas') return <CanvasSlide item={item} deck={deck} n={n} total={total} />;
   if (item.kind === 'cover') return <CoverSlide deck={deck} ro={ro} api={api} />;
+  if (item.kind === 'overview') return <OverviewSlide deck={deck} n={n} total={total} />;
   if (item.kind === 'closing') return <ClosingSlide deck={deck} ro={ro} api={api} />;
   if (item.summary) return <SummarySlide sales={item.sales} deck={deck} n={n} total={total} pick={pick} />;
   return <SalesSlide sales={{ ...item.sales, brands: item.brands || item.sales.brands }} page={item.page || 0} pages={item.pages || 1} combined={!!item.combined} showNote={!!item.combined} deck={deck} n={n} total={total} pick={pick} />;
@@ -1247,10 +1302,11 @@ function BrandName({ id, value, ro, onChange }) {
 }
 
 function Panel({ item, deck, api, idx, count, onMove, onDelete, mk, setMk, onSave, ask, perm, cv, nt }) {
-  const ro = item.kind === 'canvas' || item.kind === 'notes' ? false : !perm.edit, adm = perm.admin;
+  const ro = item.kind === 'canvas' || item.kind === 'notes' || item.kind === 'overview' ? false : !perm.edit, adm = perm.admin;
   return (
     <aside className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 flex flex-col gap-3 lg:w-[22rem] lg:overflow-y-auto">
-      <div className="head font-semibold text-base">{item.kind === 'canvas' ? 'Form canvasing' : item.kind === 'notes' ? 'Catatan dari sales' : 'Isi data'}</div>
+      <div className="head font-semibold text-base">{item.kind === 'canvas' ? 'Form canvasing' : item.kind === 'notes' ? 'Catatan dari sales' : item.kind === 'overview' ? 'Capaian sales' : 'Isi data'}</div>
+      {item.kind === 'overview' && <div className="rounded-md bg-[var(--soft)] px-3 py-2 text-xs text-[var(--muted)]">Slide ini terisi otomatis dari data tiap sales: foto dari menu Foto sales, persen dari total penjualan ÷ total target seluruh bulan (hanya brand yang punya target).</div>}
       {ro && <div className="rounded-md bg-[var(--soft)] px-3 py-2 text-xs text-[var(--muted)]">{item.kind === 'sales' ? `Slide ini milik ${item.sales.name || 'sales lain'}. Kamu hanya bisa melihatnya.` : 'Bagian ini hanya bisa diubah admin.'}</div>}
 
       {item.kind === 'canvas' && <CanvasPanel cv={cv} ask={ask} />}
@@ -2054,6 +2110,7 @@ async function convertSlide(item, deck, n, total, api, slide, pptx, ctx) {
 function slideNotes(it, deck) {
   if (it.kind === 'cover') return [deck.cover.title, deck.cover.sub, periodOf(deck), deck.cover.audience].filter(Boolean).join('\n');
   if (it.kind === 'closing') return [deck.closing.title, deck.closing.sub].filter(Boolean).join('\n');
+  if (it.kind === 'overview') { const ks = monthsOf(deck); return [`Capaian sales · ${rangeText(deck)} (brand yang punya target)`, ...deck.sales.map((s) => { const p = targetPctOf(s, ks); return `${s.name}: ${p == null ? 'belum ada target' : Math.round(p) + '%'}`; })].join('\n'); }
   if (it.kind === 'notes') return it.entries.map((e) => '- ' + e.teks).join('\n') || 'Belum ada catatan';
   if (it.kind === 'canvas') return it.entries.map((e) => `${e.kontraktor} (${e.sales}) - ${e.produk}: ${e.catatan}`).join('\n') || 'Belum ada hasil canvasing';
   if (it.summary) { const S = summaryOf(it.sales, monthsOf(deck)); return [`${it.sales.name} · Kesimpulan · ${rangeText(deck)}`, S.any ? `Total penjualan ${rp(String(S.total))}${S.pct != null ? `, capaian ${Math.round(S.pct)}% dari target` : ''}` : 'Belum ada data', ...S.brands.map((b) => `${b.name}: ${rp(String(b.total))}${b.pct != null ? ' (' + Math.round(b.pct) + '%)' : ''}`)].join('\n'); }
@@ -2068,7 +2125,7 @@ function slideNotes(it, deck) {
   if (s.note) out.push(`Catatan dari ${s.name}: “${s.note}”`);
   return out.join('\n');
 }
-const labelOfItem = (it) => it.kind === 'cover' ? 'Sampul' : it.kind === 'closing' ? 'Penutup' : it.kind === 'notes' ? 'Catatan sales' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : it.kind === 'canvas' ? 'Canvasing' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : (it.sales.name || 'Tanpa nama') + (it.summary ? ' · Kesimpulan' : it.pages > 1 ? ' ' + (it.page + 1) + '/' + it.pages : '');
+const labelOfItem = (it) => it.kind === 'cover' ? 'Sampul' : it.kind === 'overview' ? 'Capaian sales' : it.kind === 'closing' ? 'Penutup' : it.kind === 'notes' ? 'Catatan sales' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : it.kind === 'canvas' ? 'Canvasing' + (it.pages > 1 ? ' ' + (it.page + 1) : '') : (it.sales.name || 'Tanpa nama') + (it.summary ? ' · Kesimpulan' : it.pages > 1 ? ' ' + (it.page + 1) + '/' + it.pages : '');
 async function exportPptx(items, deck, api, onProgress) {
   await Promise.all([loadLib(LIB_PPTX), loadLib(LIB_ZIP), loadLib(LIB_CONV)]);
   onProgress(0, items.length);
@@ -2104,7 +2161,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
     if (!mine || !nm) return d;
     return { ...d, sales: d.sales.map((x) => (x.id === mine.id ? { ...nm, id: mine.id, name: mine.name } : x)) };
   });
-  const [idx, setIdx] = useState(() => { if (isAdmin) return 1; const m = deck.sales.find((x) => sameName(x.name, session.name)); return m ? itemIndexOf(deck, m.id) : 1; });
+  const [idx, setIdx] = useState(() => { if (isAdmin) return 2; const m = deck.sales.find((x) => sameName(x.name, session.name)); return m ? itemIndexOf(deck, m.id) : 2; });
   const [presenting, setPresenting] = useState(false);
 
   const [sync, setSync] = useState(isAdmin ? 'memuat' : 'tersimpan');
@@ -2262,7 +2319,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
   const findings = isAdmin ? findingsOf(deck) : [];
   const openFind = findings.filter((f) => !dismissed.includes(f.key));
   const findBySales = {}; openFind.forEach((f) => { const c = findBySales[f.sid] || (findBySales[f.sid] = { n: 0, high: false }); c.n++; if (f.level === 'high') c.high = true; });
-  const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), ...canvasPages(canvas), ...notePages(notes), { kind: 'closing', key: 'closing' }];
+  const items = [{ kind: 'cover', key: 'cover' }, { kind: 'overview', key: 'overview' }, ...deck.sales.flatMap(salesPages), ...canvasPages(canvas), ...notePages(notes), { kind: 'closing', key: 'closing' }];
   const safeIdx = Math.min(idx, items.length - 1);
   const cur = items[safeIdx];
 
@@ -2330,7 +2387,7 @@ function Editor({ session, getToken, initialDeck, onLogout, notify }) {
   const delSales = () => {
     if (cur.kind !== 'sales' || deck.sales.length === 1) return;
     setDeck((d) => ({ ...d, sales: d.sales.filter((s) => s.id !== cur.sales.id) }));
-    setIdx(Math.max(1, safeIdx - 1));
+    setIdx(Math.max(2, safeIdx - 1));
   };
   const moveSales = (dir) => {
     if (cur.kind !== 'sales') return;
@@ -2544,7 +2601,7 @@ function PublicView({ onLogin }) {
       <button type="button" className="text-xs underline" onClick={onLogin}>Login</button>
     </div>
   );
-  const items = [{ kind: 'cover', key: 'cover' }, ...deck.sales.flatMap(salesPages), { kind: 'closing', key: 'closing' }];
+  const items = [{ kind: 'cover', key: 'cover' }, { kind: 'overview', key: 'overview' }, ...deck.sales.flatMap(salesPages), { kind: 'closing', key: 'closing' }];
   const safeIdx = Math.min(idx, items.length - 1), cur = items[safeIdx], api = {};
   return (
     <div className="flex flex-col gap-3 min-h-full lg:h-full">
