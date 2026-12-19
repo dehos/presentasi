@@ -60,3 +60,6 @@ create unique index if not exists lp_rencana_satu_per_sales on public.lp_rencana
 -- public.lp_rencana_toni_simpan(p_teks text) returns jsonb: wajib lp_is_admin(); sales bernama 'Toni' di deck;
 -- update pesan yang ada (posisi tetap) atau insert; alasan: izin | tidak_ada | kosong | panjang. Execute hanya untuk authenticated.
 -- Definisi: pg_get_functiondef('public.lp_rencana_toni_simpan(text)'::regprocedure).
+
+-- v1.44: batas pesan 100 huruf (migrasi lp_rencana_batas_100) agar 14 sales muat di separuh slide.
+-- lp_rencana_add dan lp_rencana_toni_simpan: char_length(t) > 100 -> alasan 'panjang'. Constraint tabel tetap 400 (pesan lama utuh).
