@@ -55,3 +55,8 @@ create unique index if not exists lp_rencana_satu_per_sales on public.lp_rencana
 -- lp_rencana_add diganti: sebelum insert, jika sales itu sudah punya pesan -> {ok:false, alasan:'sudah'}
 -- (insert dibungkus exception when unique_violation -> 'sudah'; batas 30 pesan/jam dihapus karena tidak lagi relevan)
 -- Definisi terbaru: lihat pg_get_functiondef('public.lp_rencana_add(text,text,text)'::regprocedure).
+
+-- v1.39: admin menulis/mengubah pesan Toni (migrasi lp_rencana_admin_toni)
+-- public.lp_rencana_toni_simpan(p_teks text) returns jsonb: wajib lp_is_admin(); sales bernama 'Toni' di deck;
+-- update pesan yang ada (posisi tetap) atau insert; alasan: izin | tidak_ada | kosong | panjang. Execute hanya untuk authenticated.
+-- Definisi: pg_get_functiondef('public.lp_rencana_toni_simpan(text)'::regprocedure).
