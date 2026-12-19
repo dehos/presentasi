@@ -49,3 +49,9 @@ revoke all on function public.lp_rencana_delete(text,text,uuid) from public;
 grant execute on function public.lp_rencana_publik() to anon, authenticated;
 grant execute on function public.lp_rencana_add(text,text,text) to anon, authenticated;
 grant execute on function public.lp_rencana_delete(text,text,uuid) to anon, authenticated;
+
+-- v1.38: satu pesan per sales (migrasi lp_rencana_satu_pesan)
+create unique index if not exists lp_rencana_satu_per_sales on public.lp_rencana (lower(btrim(sales)));
+-- lp_rencana_add diganti: sebelum insert, jika sales itu sudah punya pesan -> {ok:false, alasan:'sudah'}
+-- (insert dibungkus exception when unique_violation -> 'sudah'; batas 30 pesan/jam dihapus karena tidak lagi relevan)
+-- Definisi terbaru: lihat pg_get_functiondef('public.lp_rencana_add(text,text,text)'::regprocedure).
